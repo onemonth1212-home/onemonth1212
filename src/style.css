@@ -714,7 +714,7 @@ button.photo:hover img {
 footer {
   background: #04192d;
   color: white;
-  padding: 55px 0 65px;
+  padding-top: 55px;
 }
 .biz {
   font-size: 14px;
@@ -738,6 +738,39 @@ footer small {
 footer .logo {
   transform-origin: left;
   transform: scale(0.87);
+}
+.site-credit {
+  margin-top: 36px;
+  border-top: 1px solid #ffffff24;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  text-align: center;
+  color: #c1d0dc;
+  font-size: clamp(11px, 3.5vw, 14px);
+}
+.site-credit a {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 12px 0;
+  line-height: 1.55;
+}
+.site-credit strong {
+  margin: 0 0.12em;
+  color: white;
+  font-size: 1.12em;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.site-credit img {
+  display: inline-block;
+  width: 1.28em;
+  height: 1.28em;
+  margin-right: 0.28em;
+  vertical-align: -0.28em;
+}
+.site-credit a:is(:hover, :focus-visible) {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .duo,
@@ -1521,7 +1554,10 @@ input[type='checkbox'] {
     font-size: 16px;
   }
   footer {
-    padding: 40px 0 86px;
+    padding-top: 40px;
+  }
+  .site-credit {
+    margin-top: 26px;
   }
   .floating {
     bottom: calc(18px + env(safe-area-inset-bottom));
@@ -1645,6 +1681,9 @@ input[type='checkbox'] {
   }
 }
 @media (max-width: 550px) {
+  .site-credit {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
   .stats .wrap {
     width: calc(100% - 79px);
     margin-left: 5%;

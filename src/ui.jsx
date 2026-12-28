@@ -346,6 +346,16 @@ export function Footer() {
         </div>
         <small>© ONE’S DIVE. All rights reserved.</small>
       </div>
+      <div className="site-credit">
+        <a href="https://www.ismypage.com/" target="_blank" rel="sponsored noopener noreferrer">
+          이 사이트는{' '}
+          <strong>
+            <img src="/ismypage-mark.svg" width="20" height="20" alt="" />
+            IsMyPage
+          </strong>{' '}
+          제작의뢰를 통해 만들었습니다.
+        </a>
+      </div>
     </footer>
   )
 }
