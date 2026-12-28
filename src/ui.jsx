@@ -67,17 +67,17 @@ export function Header() {
             </NavLink>
           ))}
           <NavLink className="journal-mobile" to="/training" onClick={() => toggle(false)}>
-            훈련일지 작성
+            훈련일지
           </NavLink>
         </nav>
         <NavLink
           to="/training"
           className="journal-shortcut"
-          aria-label="훈련일지 작성"
+          aria-label="훈련일지"
           onClick={() => toggle(false)}
         >
           <NotebookPen size={16} />
-          훈련일지<span> 작성</span>
+          훈련일지
         </NavLink>
         <Social />
         <button

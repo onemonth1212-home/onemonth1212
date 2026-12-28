@@ -348,7 +348,7 @@ export function pageAreas(page, d) {
     community: [
       row(
         '.training-invite',
-        '훈련일지 작성',
+        '훈련일지',
         '학생 일지 확인 · 답글 · 엑셀 다운로드',
         'training',
         '',

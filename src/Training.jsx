@@ -1,20 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import {
   NotebookPen,
-  MessageCircle,
   LockKeyhole,
   ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
-  CalendarDays,
-  ShieldCheck,
+  Search,
+  ChevronRight,
+  ChevronDown,
+  X,
 } from 'lucide-react'
-import { Banner, usePreview } from './ui'
-import { today } from './dates'
+import { Banner, usePreview, Dialog } from './ui'
 import { journal, errorMessage } from './trainingApi'
-import TrainingEntry from './TrainingEntry'
+import TrainingEntry, { ReplyState } from './TrainingEntry'
 import './training.css'
 
 function Password({ confirm, writing }) {
@@ -48,273 +48,404 @@ function Password({ confirm, writing }) {
   )
 }
 
-export default function Training() {
-  const [mode, setMode] = useState('write'),
-    [busy, lock] = useState(false),
-    [error, warn] = useState('')
-  const [records, setRecords] = useState(null),
-    [saved, complete] = useState(null)
-  const preview = usePreview().path
-  const panel = useRef(null),
+function WritePost({ close, saved }) {
+  const [error, warn] = useState('')
+  const [busy, lock] = useState(false)
+  const form = useRef(null),
     nonce = useRef(null)
-  const [lastDate, rememberDate] = useState(null)
-  const writing = mode === 'write'
-  function top() {
-    requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'start' }))
-  }
-  function reset(next) {
-    if (
-      writing &&
-      next === 'read' &&
-      Array.from(panel.current.querySelectorAll('textarea')).some((el) => el.value.trim()) &&
-      !confirm('작성 중인 내용이 사라집니다. 일지 조회로 이동할까요?')
+  const dismiss = () => {
+    if (busy) return
+    const draft = ['title', 'name', 'training', 'question'].some((key) =>
+      form.current.elements.namedItem(key).value.trim(),
     )
-      return
-    rememberDate(next === 'read' ? saved?.date : null)
-    setMode(next)
-    nonce.current = null
-    warn('')
-    complete(null)
-    setRecords(null)
-    top()
+    if (!draft || confirm('작성 중인 내용이 사라집니다. 글쓰기를 닫을까요?')) close()
   }
+  async function submit(e) {
+    e.preventDefault()
+    if (busy) return
+    const input = Object.fromEntries(new FormData(form.current))
+    const title = input.title.trim(),
+      name = input.name.trim(),
+      training = input.training.trim(),
+      question = input.question.trim()
+    if (!title || !name) return warn('제목과 이름을 입력해 주세요.')
+    if (!training && !question) return warn('훈련 내용이나 궁금한 내용을 한 가지 이상 적어 주세요.')
+    if (input.password.trim().length < 8) return warn('비밀번호를 8자 이상 입력해 주세요.')
+    if (input.repeat !== input.password) return warn('비밀번호가 서로 다릅니다.')
+    warn('')
+    lock(true)
+    try {
+      nonce.current ??= crypto.randomUUID()
+      const { id } = await journal('write', {
+        title,
+        name,
+        training,
+        question,
+        password: input.password,
+        consent: input.consent === 'on',
+        nonce: nonce.current,
+      })
+      saved(id)
+    } catch (err) {
+      warn(errorMessage(err))
+      lock(false)
+    }
+  }
+  return (
+    <Dialog label="훈련일지 글쓰기" className="journal-modal journal-compose" close={dismiss}>
+      <form ref={form} className="log-form" onSubmit={submit} autoComplete="off">
+        <h2>훈련일지 글쓰기</h2>
+        <p className="writing-note">
+          <LockKeyhole size={15} />
+          제목은 공개됩니다. 이름이나 연락처는 제목에 적지 마세요.
+        </p>
+        <fieldset disabled={busy}>
+          <div className="log-pair post-heading">
+            <label>
+              제목
+              <input
+                name="title"
+                required
+                maxLength={80}
+                placeholder="제목을 입력해 주세요"
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              이름
+              <input
+                name="name"
+                required
+                maxLength={40}
+                placeholder="검색할 때 쓰는 이름"
+                autoComplete="off"
+              />
+            </label>
+          </div>
+          <label>
+            훈련 내용
+            <textarea
+              name="training"
+              rows={3}
+              maxLength={4000}
+              placeholder="연습한 동작, 기록이나 어려웠던 점을 남겨 주세요."
+            />
+          </label>
+          <label>
+            궁금한 내용
+            <textarea
+              name="question"
+              rows={3}
+              maxLength={4000}
+              placeholder="강사에게 질문만 남겨도 괜찮습니다."
+            />
+          </label>
+          <div className="log-pair">
+            <Password writing />
+            <Password confirm writing />
+          </div>
+          <small>이 글을 열 때 필요한 비밀번호입니다. 잊어버리면 찾을 수 없습니다.</small>
+          <div className="log-consent">
+            <label className="check">
+              <input type="checkbox" name="consent" required />
+              개인정보 수집·이용과 목록 공개에 동의합니다. (필수)
+            </label>
+            <p>
+              제목, 일부 가린 이름, 작성일과 답변 상태가 공개되며 이름 전체로 검색할 수 있습니다. 훈련
+              이력 관리와 답변을 위해 이름, 작성 내용, 작성일과 비밀번호 확인값을 삭제 요청 처리 또는
+              관리자 삭제 시까지 보관합니다. 동의하지 않으면 등록이 제한됩니다.{' '}
+              <Link className="textlink" to="/privacy" target="_blank">
+                개인정보처리방침
+              </Link>
+            </p>
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="post-actions">
+            <button className="btn outline" type="button" onClick={dismiss}>
+              취소
+            </button>
+            <button className="btn primary" type="submit">
+              {busy ? '등록 중…' : '등록하기'}
+              <ArrowRight size={17} />
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </Dialog>
+  )
+}
+
+function ReadPost({ post, close, update }) {
+  const [busy, lock] = useState(false),
+    [error, warn] = useState(''),
+    [record, show] = useState(null)
+  const input = useRef(null)
   useEffect(() => {
-    if (!records) return
-    const close = () => setRecords(null)
+    if (!record) {
+      const frame = requestAnimationFrame(() =>
+        input.current?.querySelector('input')?.focus({ preventScroll: true }),
+      )
+      return () => cancelAnimationFrame(frame)
+    }
     const timer = setTimeout(close, 300000)
     window.addEventListener('pagehide', close)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('pagehide', close)
     }
-  }, [records])
+  }, [record, close])
   async function submit(e) {
     e.preventDefault()
-    if (busy || preview) return
-    const form = e.currentTarget,
-      input = Object.fromEntries(new FormData(form))
-    const data = { name: input.name.trim(), date: input.date, password: input.password }
-    if (!data.name) return warn('학생 이름을 입력해 주세요.')
-    if (data.password.trim().length < 8) return warn('비밀번호를 8자 이상 입력해 주세요.')
-    if (writing) {
-      if (!input.training.trim() && !input.question.trim())
-        return warn('훈련 내용이나 궁금한 내용을 한 가지 이상 적어 주세요.')
-      if (input.repeat !== input.password) return warn('비밀번호가 서로 다릅니다.')
-      if (!nonce.current) nonce.current = crypto.randomUUID()
-      Object.assign(data, {
-        training: input.training.trim(),
-        question: input.question.trim(),
-        consent: input.consent === 'on',
-        nonce: nonce.current,
-      })
-    }
+    if (busy) return
+    const form = e.currentTarget
+    const password = form.elements.namedItem('password').value
     warn('')
     lock(true)
     try {
-      const result = await journal(mode, data)
+      const { record } = await journal('read', { id: post.id, password })
       form.reset()
-      if (writing) complete({ date: data.date })
-      else setRecords(result.records)
-      top()
+      show(record)
+      update(post.id, !!record.reply)
     } catch (err) {
       warn(errorMessage(err))
+      requestAnimationFrame(() => form.elements.namedItem('password')?.select())
     } finally {
       lock(false)
     }
   }
   return (
+    <Dialog
+      label={record ? '훈련일지 상세' : '비밀번호 확인'}
+      className={'journal-modal ' + (record ? 'journal-detail' : 'journal-unlock')}
+      close={close}
+    >
+      {record ? (
+        <>
+          <div className="eyebrow">
+            <LockKeyhole size={14} />
+            비공개 훈련일지
+          </div>
+          <TrainingEntry record={record} />
+          <div className="detail-foot">
+            <small>5분 후 자동으로 닫힙니다.</small>
+            <button className="btn primary" onClick={close}>
+              목록으로
+            </button>
+          </div>
+        </>
+      ) : (
+        <form ref={input} onSubmit={submit} className="log-form" autoComplete="off">
+          <span className="lock-symbol">
+            <LockKeyhole size={23} />
+          </span>
+          <h2>비밀번호 확인</h2>
+          <h3>{post.title}</h3>
+          <p>글을 작성할 때 설정한 비밀번호를 입력하세요.</p>
+          <fieldset disabled={busy}>
+            <Password />
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="post-actions">
+              <button className="btn primary" type="submit">
+                {busy ? '확인 중…' : '확인'}
+                <ArrowRight size={17} />
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+    </Dialog>
+  )
+}
+
+export default function Training() {
+  const preview = usePreview().path
+  const [dialog, open] = useState(null),
+    [posts, setPosts] = useState([]),
+    [cursor, setCursor] = useState(null)
+  const [input, edit] = useState(''),
+    [query, setQuery] = useState(''),
+    [busy, lock] = useState(!preview)
+  const [error, warn] = useState(''),
+    [fresh, highlight] = useState('')
+  const latest = useRef(0)
+  const close = useCallback(() => open(null), [])
+  const fetchPosts = useCallback(
+    async (name = '', after = null) => {
+      if (preview) return
+      const attempt = ++latest.current
+      lock(true)
+      warn('')
+      if (!after) {
+        setQuery(name)
+        setPosts([])
+        setCursor(null)
+      }
+      try {
+        const result = await journal('board', { name, ...(after ? { after } : {}) })
+        if (attempt !== latest.current) return
+        setPosts((items) => (after ? [...items, ...result.posts] : result.posts))
+        setCursor(result.after)
+      } catch (err) {
+        if (attempt === latest.current) warn(errorMessage(err))
+      } finally {
+        if (attempt === latest.current) lock(false)
+      }
+    },
+    [preview],
+  )
+  useEffect(() => {
+    fetchPosts()
+    return () => {
+      latest.current++
+    }
+  }, [fetchPosts])
+  function search(name) {
+    edit(name)
+    highlight('')
+    fetchPosts(name)
+  }
+  function saved(id) {
+    close()
+    highlight(id)
+    edit('')
+    fetchPosts()
+  }
+  function update(id, answered) {
+    setPosts((all) => all.map((p) => (p.id === id ? { ...p, answered } : p)))
+  }
+  return (
     <div className="journal-page">
       <Banner
         label="TRAINING LOG"
-        title="훈련일지 작성"
+        title="훈련일지"
         desc="오늘의 훈련을 기록하고, 궁금한 점은 강사에게 물어보세요."
       />
-      <div className="log-layout wrap">
-        <div className="log-panel" ref={panel}>
-          <div className="log-tabs">
-            <button
-              aria-pressed={writing}
-              disabled={busy}
-              onClick={() => {
-                if (!writing || saved) reset('write')
-              }}
-            >
-              <NotebookPen />
-              일지 작성
+      <div className="wrap board-wrap">
+        <div className="board-tools">
+          <div>
+            <h2>{query ? '검색 결과' : '전체 일지'}</h2>
+            <p>제목을 누르고 비밀번호를 입력하면 본문과 강사 답글을 볼 수 있습니다.</p>
+          </div>
+          <form
+            role="search"
+            className="board-search"
+            onSubmit={(e) => {
+              e.preventDefault()
+              search(input.trim())
+            }}
+          >
+            <input
+              type="search"
+              name="authorSearch"
+              aria-label="이름으로 검색"
+              maxLength={40}
+              value={input}
+              onChange={(e) => edit(e.target.value)}
+              placeholder="이름 전체로 검색"
+              autoComplete="off"
+            />
+            <button aria-label="검색" type="submit">
+              <Search size={20} />
             </button>
-            <button
-              aria-pressed={!writing}
-              disabled={busy}
-              onClick={() => {
-                if (writing || records) reset('read')
-              }}
-            >
-              <MessageCircle />내 일지·답글 확인
+          </form>
+          <button className="btn primary board-write" onClick={() => open('write')}>
+            <NotebookPen size={18} />
+            글쓰기
+          </button>
+        </div>
+        {query && (
+          <div className="active-search">
+            <span>
+              <b>‘{query}’</b> 님의 일지
+            </span>
+            <button type="button" onClick={() => search('')}>
+              전체 목록 <X size={14} />
             </button>
           </div>
-          {saved ? (
-            <div className="log-success" role="status">
-              <CheckCircle2 size={46} />
-              <h2>훈련일지를 등록했습니다.</h2>
+        )}
+        {fresh && (
+          <p className="board-success" role="status">
+            <CheckCircle2 size={17} />
+            훈련일지를 등록했습니다.
+          </p>
+        )}
+        <div className="board-list" aria-busy={busy}>
+          <div className="board-line board-labels" aria-hidden="true">
+            <span>제목</span>
+            <span>작성자</span>
+            <span>작성일</span>
+            <span>답변 상태</span>
+            <span />
+          </div>
+          {posts.map((p) => (
+            <button
+              type="button"
+              className={'board-line board-post' + (fresh === p.id ? ' just-added' : '')}
+              key={p.id}
+              onClick={() => open(p)}
+              aria-haspopup="dialog"
+            >
+              <span className="post-title">
+                <LockKeyhole size={16} />
+                <strong>{p.title}</strong>
+              </span>
+              <span className="post-author">{p.author}</span>
+              <time dateTime={p.date}>{p.date.replaceAll('-', '.')}</time>
+              <ReplyState done={p.answered} />
+              <ChevronRight className="post-next" size={17} />
+            </button>
+          ))}
+          {!posts.length && !busy && !error && (
+            <div className="board-empty">
+              <span>{query ? <Search size={28} /> : <NotebookPen size={28} />}</span>
+              <h3>{query ? '검색 결과가 없습니다.' : '아직 등록된 일지가 없습니다.'}</h3>
               <p>
-                훈련 날짜 <b>{saved.date.replaceAll('-', '.')}</b>
+                {query
+                  ? '글을 쓸 때 입력한 이름 전체를 확인해 주세요.'
+                  : '글쓰기 버튼으로 첫 훈련 기록이나 질문을 남겨 보세요.'}
               </p>
-              <p>
-                학생 이름과 위 날짜, 설정한 비밀번호로
-                <br />내 일지와 강사의 답글을 확인하세요.
-              </p>
-              <button className="btn primary" onClick={() => reset('read')}>
-                내 일지·답글 확인 <ArrowRight size={18} />
-              </button>
-              <button className="textlink" onClick={() => reset('write')}>
-                새 일지 작성
-              </button>
             </div>
-          ) : records ? (
-            <div className="log-results">
-              <div className="log-line">
-                <h2>내 훈련일지</h2>
-                <button className="log-lock" onClick={() => reset('read')}>
-                  <LockKeyhole size={15} />
-                  닫기
-                </button>
-              </div>
-              <small>개인정보 보호를 위해 5분 후 자동으로 닫힙니다.</small>
-              {records.map((r, i) => (
-                <TrainingEntry key={i} record={r} />
-              ))}
-              <button className="btn outline" onClick={() => reset('read')}>
-                다른 일지 확인
-              </button>
+          )}
+          {busy && (
+            <div className="board-wait" role="status">
+              일지를 불러오는 중입니다…
             </div>
-          ) : (
-            <form key={mode} className="log-form" onSubmit={submit} autoComplete="off">
-              <div className="log-line">
-                <h2>{writing ? '훈련 기록과 질문' : '내 일지 찾기'}</h2>
-                <span className="privacy-badge">
-                  <LockKeyhole size={14} />
-                  비공개
-                </span>
-              </div>
-              <p>
-                {writing
-                  ? '훈련 내용과 질문 중 하나만 작성해도 됩니다.'
-                  : '작성할 때 입력한 이름, 훈련 날짜와 비밀번호를 입력하세요.'}
-              </p>
-              <fieldset disabled={busy}>
-                <div className="log-pair">
-                  <label>
-                    학생 이름
-                    <input
-                      name="name"
-                      maxLength={40}
-                      required
-                      placeholder="이름을 입력해 주세요"
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label>
-                    훈련 날짜
-                    <input
-                      type="date"
-                      name="date"
-                      required
-                      defaultValue={lastDate || today()}
-                      min="1900-01-01"
-                      max="2099-12-31"
-                    />
-                  </label>
-                </div>
-                {writing && (
-                  <>
-                    <label>
-                      훈련 내용
-                      <textarea
-                        name="training"
-                        rows={5}
-                        maxLength={4000}
-                        placeholder="연습한 동작, 훈련 시간이나 기록, 어려웠던 부분을 적어 주세요."
-                      />
-                    </label>
-                    <label>
-                      궁금한 내용
-                      <textarea
-                        name="question"
-                        rows={4}
-                        maxLength={4000}
-                        placeholder="강사에게 물어보고 싶은 내용을 자유롭게 적어 주세요."
-                      />
-                    </label>
-                  </>
-                )}
-                <div className={writing ? 'log-pair' : ''}>
-                  <Password writing={writing} />
-                  {writing && <Password writing confirm />}
-                </div>
-                {writing && (
-                  <>
-                    <small>
-                      다른 사람이 추측하기 어려운 일지 전용 비밀번호를 정해 주세요. 등록 후에는
-                      비밀번호를 찾을 수 없습니다.
-                    </small>
-                    <div className="log-consent">
-                      <label className="check">
-                        <input type="checkbox" name="consent" required />
-                        개인정보 수집·이용에 동의합니다. (필수)
-                      </label>
-                      <p>
-                        훈련 이력 관리와 답변을 위해 이름, 날짜, 작성 내용과 비밀번호 확인값을 삭제 요청
-                        처리 또는 관리자 삭제 시까지 보관합니다. 동의하지 않으면 등록할 수 없습니다.{' '}
-                        <Link className="textlink" to="/privacy" target="_blank">
-                          개인정보처리방침
-                        </Link>
-                      </p>
-                    </div>
-                  </>
-                )}
-                {error && (
-                  <div className="error" role="alert">
-                    {error}
-                  </div>
-                )}
-                <button type="submit" className="btn primary" disabled={busy}>
-                  {busy ? '처리 중…' : writing ? '비공개로 등록하기' : '일지와 답글 보기'}
-                  <ArrowRight size={18} />
-                </button>
-              </fieldset>
-            </form>
           )}
         </div>
-        <aside className="journal-guide">
-          <span className="eyebrow">PRIVATE LOG</span>
-          <h3>이렇게 이용하세요</h3>
-          <div>
-            <ShieldCheck />
-            <div>
-              <strong>로그인 없이 비공개로</strong>
-              <p>글은 공개 목록에 올라가지 않습니다. 연락처나 민감한 개인정보는 적지 마세요.</p>
-            </div>
+        {error ? (
+          <div className="board-wait" role="alert">
+            {error}{' '}
+            <button className="textlink" onClick={() => fetchPosts(query)}>
+              다시 불러오기
+            </button>
           </div>
-          <div>
-            <CalendarDays />
-            <div>
-              <strong>훈련한 날짜로 기록</strong>
-              <p>
-                질문만 남길 때는 오늘 날짜를 선택하세요. 작성일과 훈련일이 다르면 훈련일로 조회합니다.
-              </p>
-            </div>
-          </div>
-          <div>
-            <MessageCircle />
-            <div>
-              <strong>강사 답글 확인</strong>
-              <p>
-                ‘내 일지·답글 확인’에서 같은 이름과 날짜, 비밀번호로 작성한 글을 모아 볼 수 있습니다.
-              </p>
-            </div>
-          </div>
-        </aside>
+        ) : (
+          cursor &&
+          !busy && (
+            <button className="btn outline board-more" onClick={() => fetchPosts(query, cursor)}>
+              더 보기
+              <ChevronDown size={18} />
+            </button>
+          )
+        )}
+        <p className="board-note">
+          <LockKeyhole size={15} />
+          작성자 이름은 일부만 표시됩니다. 작성한 글은 이름 전체로 검색하세요.
+        </p>
       </div>
+      {dialog === 'write' ? (
+        <WritePost close={close} saved={saved} />
+      ) : (
+        dialog && <ReadPost post={dialog} close={close} update={update} />
+      )}
     </div>
   )
 }

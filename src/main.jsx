@@ -34,7 +34,7 @@ function App() {
       title =
         nav.find((n) => n[0] === key)?.[1] ||
         {
-          training: '훈련일지 작성',
+          training: '훈련일지',
           photo: '촬영·편집',
           gear: '장비 큐레이션',
           admin: '관리자',

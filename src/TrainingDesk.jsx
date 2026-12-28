@@ -200,7 +200,7 @@ export default function TrainingDesk({ editBanner }) {
       </div>
       <div className="desk-links">
         <a href="/training" target="_blank" rel="noreferrer">
-          학생 작성 화면
+          훈련일지 게시판
           <ArrowUpRight size={14} />
         </a>
         <button type="button" onClick={editBanner}>
@@ -291,7 +291,7 @@ export default function TrainingDesk({ editBanner }) {
             <div className="log-row log-list-head">
               <span>훈련 날짜</span>
               <span>학생 이름</span>
-              <span>훈련 내용 · 질문</span>
+              <span>제목 · 훈련 내용 · 질문</span>
               <span>상태</span>
             </div>
             {filtered.slice(0, limit).map((r) => (
@@ -306,6 +306,7 @@ export default function TrainingDesk({ editBanner }) {
                 <time>{r.date.replaceAll('-', '.')}</time>
                 <strong>{r.name}</strong>
                 <div>
+                  <span className="desk-post-title">{r.title}</span>
                   {r.training && <span>{r.training}</span>}
                   {r.question && (
                     <span>

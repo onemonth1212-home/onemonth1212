@@ -1,7 +1,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore, FieldPath } = require('firebase-admin/firestore')
-const { randomBytes, scrypt, createHash } = require('node:crypto')
+const { randomBytes, scrypt, createHash, timingSafeEqual } = require('node:crypto')
 const { promisify } = require('node:util')
 
 initializeApp()
@@ -42,8 +42,10 @@ async function checkRate(salt, action, ip, name, date) {
   // Fixed-size buckets keep a distributed guessing limit without persisting an address or a name.
   const window = Math.floor(Date.now() / 600000)
   const quotas = [
-    ['source', digest(salt, 'ip', ip), action === 'write' ? 18 : 45],
-    ['entry', digest(salt, 'student', name, date), action === 'write' ? 12 : 15],
+    ['source', digest(salt, 'ip', ip), action === 'board' ? 240 : action === 'write' ? 18 : 45],
+    ...(action === 'board'
+      ? []
+      : [['entry', digest(salt, 'student', name, date), action === 'write' ? 12 : 15]]),
   ]
   const refs = quotas.map(([scope, key]) =>
     db.collection('trainingQuotas').doc(action + '-' + scope + '-' + key.slice(0, 5)),
@@ -60,6 +62,7 @@ async function checkRate(salt, action, ip, name, date) {
 function visible(doc, admin = false) {
   const { name, date, training, question, created, reply, replied } = doc.data()
   return {
+    title: titleFor(doc),
     name,
     date,
     training,
@@ -71,74 +74,124 @@ function visible(doc, admin = false) {
   }
 }
 
+const studentName = (value) => {
+  const name = clean(value, 40).normalize('NFC')
+  if (/[\t\n\r]/.test(name)) bad()
+  return name
+}
+const titleFor = (doc) => doc.get('title') || doc.get('date').replaceAll('-', '.') + ' 훈련일지'
+const dayInKorea = (ms) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10)
+
+async function board(request) {
+  const { name = '', after } = request.data
+  const search = studentName(name)
+  if (after !== undefined && !validId(after)) bad()
+  const salt = await siteSecret()
+  await checkRate(salt, 'board', request.rawRequest.ip || 'unknown', search)
+  // Documents written before titles were public don't have listedAt. Include them
+  // only for an exact author search, with a generic title and no body excerpts.
+  const sortKey = search ? 'created' : 'listedAt'
+  let query = search ? logs.where('name', '==', search) : logs
+  query = query.orderBy(sortKey, 'desc').orderBy(FieldPath.documentId(), 'desc')
+  if (after) {
+    const cursor = await logs.doc(after).get()
+    if (!cursor.exists || !cursor.get(sortKey) || (search && cursor.get('name') !== search))
+      throw new HttpsError('failed-precondition', '목록을 다시 불러와 주세요.')
+    query = query.startAfter(cursor)
+  }
+  const size = 15
+  const snapshot = await query
+    .select('title', 'name', 'date', 'created', 'replied')
+    .limit(size + 1)
+    .get()
+  const posts = snapshot.docs.slice(0, size).map((doc) => {
+    const name = Array.from(doc.get('name'))
+    return {
+      id: doc.id,
+      title: titleFor(doc),
+      author: name.length > 1 ? name[0] + '**' : '**',
+      date: dayInKorea(doc.get('created')),
+      answered: !!doc.get('replied'),
+    }
+  })
+  return { posts, after: snapshot.size > size ? posts.at(-1).id : null }
+}
+
+async function passwordHash(password, salt) {
+  return derive(password, salt, 32, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+}
+
 async function student(request) {
-  const { action, password, date, consent, nonce } = request.data
-  const name = clean(request.data.name, 40).normalize('NFC')
-  if (
-    !name ||
-    /[\t\n\r]/.test(name) ||
-    typeof date !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    date < '1900-01-01' ||
-    date > '2099-12-31' ||
-    !Number.isFinite(Date.parse(date)) ||
-    new Date(date).toISOString().slice(0, 10) !== date ||
-    typeof password !== 'string' ||
-    password.trim().length < 8 ||
-    password.length > 128
-  )
-    bad()
-  let training, question
+  const { action, password, consent, nonce } = request.data
+  if (typeof password !== 'string' || password.trim().length < 8 || password.length > 128) bad()
+  const ip = request.rawRequest.ip || 'unknown'
   if (action === 'write') {
-    training = clean(request.data.training, 4000)
-    question = clean(request.data.question, 4000)
+    const name = studentName(request.data.name)
+    const title = clean(request.data.title, 80)
+    const training = clean(request.data.training, 4000)
+    const question = clean(request.data.question, 4000)
     if (
+      !name ||
+      !title ||
+      /[\t\n\r]/.test(title) ||
       !(training || question) ||
       consent !== true ||
       typeof nonce !== 'string' ||
       !/^[a-f0-9-]{36}$/.test(nonce)
     )
       bad()
-  }
-  const salt = await siteSecret()
-  await checkRate(salt, action, request.rawRequest.ip || 'unknown', name, date)
-  // Each (student, day) has its own salt. The same credentials can unlock multiple entries on that day.
-  const access = (
-    await derive(password, digest(salt, 'v1', name, date), 32, {
-      N: 32768,
-      r: 8,
-      p: 3,
-      maxmem: 64 * 1024 * 1024,
-    })
-  ).toString('hex')
-  if (action === 'write') {
-    const ref = logs.doc(digest(access, nonce))
+    const created = Date.now()
+    const date = dayInKorea(created)
+    const salt = await siteSecret()
+    await checkRate(salt, action, ip, name, date)
+    const ref = logs.doc(digest(salt, 'post', nonce))
+    const access = (await passwordHash(password, digest(salt, 'v2', ref.id))).toString('hex')
     await db.runTransaction(async (tx) => {
       const existing = await tx.get(ref)
       if (existing.exists) {
-        if (existing.get('training') !== training || existing.get('question') !== question)
-          throw new HttpsError('already-exists', '이미 등록된 글입니다. 내 일지를 확인해 주세요.')
+        if (
+          existing.get('training') !== training ||
+          existing.get('question') !== question ||
+          existing.get('name') !== name ||
+          existing.get('title') !== title ||
+          existing.get('access') !== access
+        )
+          throw new HttpsError('already-exists', '이미 등록된 글입니다. 목록을 확인해 주세요.')
         return
       }
       tx.create(ref, {
+        title,
         name,
         date,
         training,
         question,
         access,
-        created: Date.now(),
+        created,
+        listedAt: created,
         consent: true,
         reply: '',
         replied: null,
         version: 1,
       })
     })
-    return { saved: true }
+    return { saved: true, id: ref.id }
   }
-  const result = await logs.where('access', '==', access).get()
-  const records = result.docs.map((doc) => visible(doc)).sort((a, b) => b.created - a.created)
-  if (!records.length) throw new HttpsError('not-found', '일치하는 훈련일지가 없습니다.')
-  return { records }
+
+  const { id } = request.data
+  if (!validId(id)) bad()
+  const salt = await siteSecret()
+  await checkRate(salt, action, ip, id)
+  const doc = await logs.doc(id).get()
+  const unavailable = () => new HttpsError('not-found', '비밀번호가 일치하지 않거나 삭제된 글입니다.')
+  if (!doc.exists) throw unavailable()
+  // Read legacy entries with the original salt, while unlocking only this document.
+  const key = doc.get('listedAt')
+    ? digest(salt, 'v2', id)
+    : digest(salt, 'v1', doc.get('name'), doc.get('date'))
+  const actual = await passwordHash(password, key)
+  const expected = Buffer.from(doc.get('access') || '', 'hex')
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw unavailable()
+  return { record: visible(doc) }
 }
 
 async function staff(request) {
@@ -193,6 +246,7 @@ exports.trainingJournal = onCall(
   },
   async (request) => {
     const action = request.data?.action
+    if (action === 'board') return board(request)
     if (action === 'write' || action === 'read') return student(request)
     if (['list', 'reply', 'delete'].includes(action)) return staff(request)
     bad()

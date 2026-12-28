@@ -18,8 +18,10 @@ export default function TrainingEntry({ record: r, admin = false }) {
     <article className="log-record">
       <div className="log-line">
         <div>
-          <h3>{r.name}</h3>
-          <span>훈련 날짜 {r.date.replaceAll('-', '.')}</span>
+          <h3>{r.title}</h3>
+          <span>
+            {r.name} · {r.date.replaceAll('-', '.')}
+          </span>
         </div>
         <ReplyState done={!!r.reply} />
       </div>

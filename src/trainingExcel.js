@@ -4,6 +4,7 @@ import { today, korea } from './dates'
 const headings = [
   '학생 이름',
   '훈련 날짜',
+  '제목',
   '훈련 내용',
   '궁금한 내용',
   '답변 상태',
@@ -11,12 +12,13 @@ const headings = [
   '작성 일시 (한국)',
   '답변 일시 (한국)',
 ]
-const widths = [19, 18, 52, 46, 16, 52, 23, 23]
+const widths = [19, 18, 35, 52, 46, 16, 52, 23, 23]
 // Student-entered text is always a string, including text beginning with "=".
 function cells(record, i) {
   const items = [
     record.name,
     new Date(record.date + 'T00:00:00Z'),
+    record.title,
     record.training,
     record.question,
     record.reply ? '답변 완료' : '답변 대기',
@@ -30,9 +32,9 @@ function cells(record, i) {
       : { type: String, value }),
     wrap: true,
     alignVertical: 'top',
-    align: [1, 4, 6, 7].includes(j) ? 'center' : 'left',
+    align: [1, 5, 7, 8].includes(j) ? 'center' : 'left',
     backgroundColor: i % 2 ? '#F1F7F8' : '#FFFFFF',
-    textColor: j === 4 ? (record.reply ? '#007077' : '#965705') : '#0A243B',
+    textColor: j === 5 ? (record.reply ? '#007077' : '#965705') : '#0A243B',
     bottomBorderStyle: 'thin',
     bottomBorderColor: '#D8E7EA',
   }))

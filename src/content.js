@@ -38,7 +38,7 @@ export const pages = {
   photo: '촬영·편집',
   gear: '장비 큐레이션',
   contact: '문의',
-  training: '훈련일지 작성',
+  training: '훈련일지',
 }
 export const destinations = { ...pages, scuba: '스쿠버 교육' }
 export const targetPage = (key) =>

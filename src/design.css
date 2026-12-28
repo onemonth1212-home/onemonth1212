@@ -971,9 +971,6 @@ nav .journal-mobile {
 .journal-shortcut svg {
   margin-right: 6px;
 }
-.journal-shortcut span {
-  margin-left: 0.23em;
-}
 .journal-shortcut:hover,
 .journal-shortcut.active {
   background: white;
@@ -1042,9 +1039,6 @@ nav .journal-mobile {
   .journal-shortcut {
     font-size: 13px;
     padding: 9px 12px;
-  }
-  .journal-shortcut span {
-    display: none;
   }
   .training-invite {
     align-items: flex-start;
