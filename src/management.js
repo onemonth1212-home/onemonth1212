@@ -1,5 +1,5 @@
 import { calendarTypes, statusList } from './data.js'
-import { destinations, pages } from './content.js'
+import { destinations, pages, youtubeId } from './content.js'
 import { today, expandWeekly } from './dates.js'
 export const tabs = {
   inbox: '상담 문의',
@@ -9,6 +9,9 @@ export const tabs = {
   courses: '과정·가격',
   instructors: '강사',
   notices: '공지',
+  community: '커뮤니티',
+  posts: '블로그 글',
+  videos: '유튜브 영상',
   slides: '메인 슬라이드',
   home: '홈·소개글',
   services: '서비스 카드',
@@ -18,8 +21,42 @@ export const tabs = {
   questions: '자주 묻는 질문',
   settings: '연결·사이트 정보',
 }
-export const singleTabs = ['home', 'settings', 'covers']
+export const singleTabs = ['home', 'settings', 'covers', 'community']
+export const communityBlocks = [
+  ['Notices', '공지사항', ['notices']],
+  ['Journal', '후기와 사진', ['testimonials', 'photos']],
+  ['Posts', '블로그', ['posts']],
+  ['Videos', '유튜브', ['videos']],
+  ['Faq', '자주 묻는 질문', ['questions']],
+]
 export const schema = {
+  community: [
+    ['상단 배너', { title: '페이지 제목', desc: '소개 문구', image: '배너 사진' }],
+    [
+      '회원 혜택',
+      {
+        benefitTitle: '영역 제목',
+        benefits: '혜택 목록',
+        membership: '회원 가입 방법·입장료 안내',
+        button: '상담 버튼 문구',
+        interest: '문의 양식에 표시할 관심 과정',
+      },
+    ],
+    ['콘텐츠 표시 설정', { blocks: '표시 및 제목' }],
+  ],
+  posts: [
+    [
+      '블로그 글',
+      {
+        title: '글 제목',
+        tag: '분류',
+        url: '원문 주소 (https://)',
+        image: '대표 사진',
+        desc: '소개 글',
+      },
+    ],
+  ],
+  videos: [['유튜브 영상', { title: '영상 제목', url: '유튜브 영상 주소' }]],
   slides: [
     [
       '첫 화면',
@@ -222,6 +259,28 @@ export function formatTrip(start, end) {
   )
 }
 export function validateEntry(tab, item, batch) {
+  if (tab === 'community') {
+    if (item.benefits.some((b) => !b.title.trim() || !b.desc.trim()))
+      return '혜택 이름과 설명을 입력하거나 빈 항목을 삭제하세요.'
+    if (!item.benefitTitle?.trim() || !item.button?.trim() || !item.interest?.trim())
+      return '혜택 제목, 상담 버튼 문구와 관심 과정을 작성해 주세요.'
+    if (
+      communityBlocks.some(
+        ([name]) => item['show' + name] && !item[name.toLowerCase() + 'Title']?.trim(),
+      )
+    )
+      return '표시할 콘텐츠의 제목을 입력하세요.'
+  }
+  if (tab === 'videos' && !youtubeId(item.url))
+    return '유튜브 영상이나 쇼츠의 공유 주소를 입력해 주세요.'
+  if (tab === 'posts') {
+    try {
+      if (new URL(item.url).protocol !== 'https:' || !/^https:\/\/[^\s]+$/i.test(item.url)) throw Error()
+    } catch {
+      return 'https://로 시작하는 원문 주소를 입력해 주세요.'
+    }
+    if (!item.image) return '블로그 대표 사진을 선택하세요.'
+  }
   if (tab === 'events') {
     if (item.endDate && item.endDate < item.date) return '종료 날짜를 시작 날짜 이후로 지정하세요.'
     if (!!item.from !== !!item.until) return '시작과 종료 시간을 모두 입력하거나 종일로 설정하세요.'
@@ -276,4 +335,28 @@ export function entries(tab, item, batch) {
     if (/^\d+$/.test(x.cost || '')) x.cost = Number(x.cost).toLocaleString('ko-KR') + '원'
   }
   return [x]
+}
+
+export function formDataFor(tab, data) {
+  if (tab !== 'community') return data[tab]
+  return { ...data.community, image: data.covers.community, membership: data.settings.membership }
+}
+
+// Preview and save share the same merge, including fields that have more than one editor.
+export function editedSite(data, tab, id, values) {
+  if (tab === 'community') {
+    const { image, membership, ...community } = values[0]
+    return {
+      ...data,
+      community,
+      covers: { ...data.covers, community: image },
+      settings: { ...data.settings, membership },
+    }
+  }
+  if (singleTabs.includes(tab)) return { ...data, [tab]: values[0] }
+  const items = data[tab]
+  const next = items.some((x) => x.id === id)
+    ? items.flatMap((x) => (x.id === id ? values : [x]))
+    : [...values, ...items]
+  return { ...data, [tab]: next }
 }

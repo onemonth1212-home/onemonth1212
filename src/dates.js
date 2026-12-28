@@ -34,7 +34,11 @@ export function localSchedule(events, tours, month) {
       })
   }
   return items
-    .flatMap((e) => days.filter((d) => e.date <= d && d <= e.endDate).map((date) => ({ ...e, date })))
+    .flatMap((e) =>
+      days
+        .filter((d) => e.date <= d && d <= e.endDate)
+        .map((date) => ({ ...e, startDate: e.date, date })),
+    )
     .sort(byTime)
 }
 export function expandWeekly(entry, count) {
@@ -48,4 +52,71 @@ export function expandWeekly(entry, count) {
         }
       : entry,
   )
+}
+
+// Calendar feeds and localSchedule both expand dates. Merge by occurrence, never by label.
+export function scheduleRanges(events) {
+  const seen = new Set()
+  return events.filter((e) => {
+    if (!e.id || !e.startDate) return true
+    const key = JSON.stringify([!!e.tourId, e.type, e.id, e.startDate])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+export function calendarWeeks(month, events) {
+  const days = daysFor(month)
+  const offset = new Date(days[0]).getUTCDay()
+  const weeks = Array.from({ length: Math.ceil((offset + days.length) / 7) }, (_, week) => ({
+    days: Array.from({ length: 7 }, (_, day) => days[week * 7 + day - offset] || ''),
+    bars: [],
+    lanes: 0,
+  }))
+  for (const event of scheduleRanges(events)) {
+    const start = event.startDate || event.date
+    const end = event.endDate || event.date
+    if (!start || start > days.at(-1) || end < days[0]) continue
+    const first = offset + days.indexOf(start < days[0] ? days[0] : start)
+    const last = offset + days.indexOf(end > days.at(-1) ? days.at(-1) : end)
+    if (first < offset || last < first) continue
+    for (let n = first; n <= last;) {
+      const stop = Math.min(n + 6 - (n % 7), last)
+      weeks[Math.floor(n / 7)].bars.push({
+        event,
+        column: n % 7,
+        span: stop - n + 1,
+        before: start < days[n - offset],
+        after: end > days[stop - offset],
+      })
+      n = stop + 1
+    }
+  }
+  for (const week of weeks) {
+    // Give long trips priority over single sessions and keep intersecting ranges apart.
+    week.bars.sort(
+      (a, b) =>
+        Number(b.before) - Number(a.before) ||
+        b.span - a.span ||
+        a.column - b.column ||
+        byTime(a.event, b.event),
+    )
+    const lanes = []
+    for (const bar of week.bars) {
+      const mask = ((1 << bar.span) - 1) << bar.column
+      let lane = 0
+      while (lanes[lane] & mask) lane++
+      lanes[lane] = (lanes[lane] || 0) | mask
+      bar.lane = lane
+    }
+    week.lanes = lanes.length
+  }
+  return weeks
+}
+export function rangeText(e) {
+  const first = e.startDate || e.date
+  const show = (d) => d.slice(5).replace('-', '.')
+  const label = (d) => show(d) + ' (' + '일월화수목금토'[new Date(d).getUTCDay()] + ')'
+  return e.endDate && e.endDate > first ? label(first) + ' – ' + label(e.endDate) : label(first)
 }

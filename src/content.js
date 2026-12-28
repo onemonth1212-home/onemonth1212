@@ -1,4 +1,4 @@
-import { initial, faqs, reviews, reasons } from './data.js'
+import { initial, faqs, reviews, reasons, blog } from './data.js'
 export const photoNames = {
   shoal: '은빛 물고기와 프리다이버',
   depth: '수심 훈련',
@@ -109,7 +109,79 @@ const home = {
   story:
     '여행 유튜버로 세계의 바다를 다니며 늘 아쉬웠던 것이 있습니다. 다이빙은 배우기도, 장비를 사기도, 투어를 찾기도 따로따로라 시작이 어렵다는 점입니다.\n\n원스 다이브는 교육부터 장비, 투어, 커뮤니티까지 한곳에서 이어지도록 만들었습니다. 자격증을 딴 뒤에도 함께 바다에 갈 동료가 되겠습니다.',
 }
+const posts = [
+  [
+    '투어 후기',
+    '이시가키 프리다이빙 투어',
+    '일본 이시가키의 바다와 현지에서 겪은 뜻밖의 에피소드를 만나보세요.',
+    'manta',
+    '224483812972',
+  ],
+  [
+    '교육 정보',
+    '자격증 따고 나서 뭐 하지?',
+    '첫 자격을 취득한 다음, 어떤 훈련과 경험을 쌓으면 좋을지 소개합니다.',
+    'lesson',
+    '224520929996',
+  ],
+  [
+    '장비',
+    '내 장비 무엇부터 살까?',
+    '첫 장비를 고르는 순서와 예산을 원먼스와 함께 정리해 봅니다.',
+    'gear',
+    '224520927179',
+  ],
+].map(([tag, title, desc, image, id]) => ({ tag, title, desc, image, id, url: blog + '/' + id }))
+export const tokens = { 회원: 'members', 정기: 'regular', 무료: 'training', 투어: 'trips' }
+export const communityText = (text, home) =>
+  (text || '').replace(/\{(회원|정기|무료|투어)\}/g, (_, name) => home[tokens[name]])
+export function youtubeId(address) {
+  try {
+    const u = new URL(address)
+    if (u.protocol !== 'https:') return ''
+    const parts = u.pathname.split('/')
+    const id =
+      u.hostname === 'youtu.be'
+        ? parts[1]
+        : ['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(u.hostname)
+          ? u.pathname === '/watch'
+            ? u.searchParams.get('v')
+            : ['shorts', 'embed', 'live'].includes(parts[1])
+              ? parts[2]
+              : ''
+          : ''
+    return /^[a-zA-Z0-9_-]{11}$/.test(id || '') ? id : ''
+  } catch {
+    return ''
+  }
+}
+const community = {
+  title: '커뮤니티',
+  desc: '수료 후에도 {회원}여 명의 동료와 함께 다이빙합니다.',
+  benefitTitle: '회원 혜택',
+  benefits: [
+    ['정기 트레이닝', '월 {정기}회 · 무료'],
+    ['무료 트레이닝', '월 {무료}회 이상 · 무료'],
+    ['국내외 투어와 회원 MT', '연 {투어}회 이상 · 일정별 비용 안내'],
+    ['커뮤니티', '{회원}여 명 활동'],
+  ].map(([title, desc], i) => ({ id: 'b' + i, title, desc })),
+  button: '상담 신청하기',
+  interest: '회원 가입 및 트레이닝',
+  noticesTitle: '공지사항',
+  journalTitle: '후기와 사진',
+  postsTitle: '프리다이빙 이야기',
+  videosTitle: '원먼스 최신 영상',
+  faqTitle: '자주 묻는 질문',
+  showNotices: true,
+  showJournal: true,
+  showPosts: true,
+  showVideos: true,
+  showFaq: true,
+}
 const sections = {
+  community,
+  posts,
+  videos: [],
   slides,
   services,
   home,
@@ -143,7 +215,7 @@ const newPhotos = {
 // Migrate only the original template image names. Never replace a custom photo.
 export function siteData(value = {}) {
   const data = { ...initial, ...sections, ...value }
-  for (const k of ['settings', 'home', 'covers'])
+  for (const k of ['settings', 'home', 'covers', 'community'])
     data[k] = { ...(initial[k] || sections[k]), ...value[k] }
   if (!value.visualVersion) {
     for (const k of ['tours', 'courses'])
@@ -155,4 +227,15 @@ export function siteData(value = {}) {
   }
   data.visualVersion = 1
   return data
+}
+
+export function featuredTours(tours) {
+  const available = tours.filter((t) => t.status === '모집 중')
+  return (
+    available.length
+      ? available
+      : tours
+          .filter((t) => t.status === '오픈 예정')
+          .concat(tours.filter((t) => t.status === '지난 투어'))
+  ).slice(0, 3)
 }

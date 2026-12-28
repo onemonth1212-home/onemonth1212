@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { ArrowLeft, Trash2, Copy, CalendarDays, Clock3, Save } from 'lucide-react'
 import { PhotoPicker, publishImages } from './PhotoPicker'
 import {
@@ -12,7 +12,8 @@ import {
   numberField,
   singleTabs,
 } from './management'
-import { media } from './data'
+import { usePlacement } from './Preview'
+import { Benefits, Connections, BlockEditor } from './CommunityFields'
 
 const multiLine = [
   'plan',
@@ -35,33 +36,68 @@ const hints = {
   time: '시간을 비우면 종일 일정',
   kakao: 'https://open.kakao.com/…',
 }
-export default function EntryForm({ tab, entry, exists, persist, exit, clone, setDirty, setSaving }) {
+export default function EntryForm({
+  tab,
+  entry,
+  exists,
+  persist,
+  exit,
+  clone,
+  setDirty,
+  setSaving,
+  open,
+  modal,
+  initialField,
+  page,
+}) {
   const [draft, set] = useState(entry),
     [message, notify] = useState(''),
     [busy, lock] = useState(false)
   const batch = tab === 'photos' && !exists
+  const [active, focus] = useState(initialField || '')
+  const form = useRef(null)
+  useEffect(() => {
+    if (!initialField || modal || active !== initialField) return
+    const el = form.current?.querySelector(
+      '[name="' + initialField + '"],[data-field="' + initialField + '"]',
+    )
+    if (el) {
+      el.classList.add('selected-field')
+      const rect = el.getBoundingClientRect()
+      if (rect.bottom > innerHeight - 110) el.scrollIntoView({ block: 'center' })
+      return () => el.classList.remove('selected-field')
+    }
+  }, [initialField, modal, active])
+  const { preview, button, crumb } = usePlacement(tab, draft, batch, active, exists, page)
   const singleton = singleTabs.includes(tab)
   const update = (patch) => {
     set((current) => ({ ...current, ...patch }))
     notify('')
     setDirty(true)
   }
-  const change = (key, value) =>
+  const change = (key, value) => {
+    focus(key)
     update({ [key]: value, ...(key === 'startDate' && draft.endDate < value ? { endDate: '' } : {}) })
+  }
   const isTrip = tab === 'tours',
     event = tab === 'events'
   function field(key, label) {
+    if (key === 'benefits')
+      return <Benefits key={key} benefits={draft.benefits} change={change} focus={focus} />
+    if (key === 'blocks') return <BlockEditor key={key} draft={draft} change={change} open={open} />
     if (picture(tab, key)) {
       const name = batch ? 'batch' : key
       return (
         <PhotoPicker
           key={key}
+          field={key}
           label={batch ? '갤러리 사진 (여러 장 선택 가능)' : label}
           value={draft[name]}
           onChange={(p) => change(name, p)}
           multiple={batch || key === 'gallery'}
           required={
-            ['photos', 'slides', 'services', 'courses', 'tours'].includes(tab) && key === 'image'
+            ['photos', 'slides', 'services', 'courses', 'tours', 'posts'].includes(tab) &&
+            key === 'image'
           }
           disabled={busy}
         />
@@ -103,7 +139,8 @@ export default function EntryForm({ tab, entry, exists, persist, exit, clone, se
     const required =
       (key === 'title' && !event && !batch) ||
       ['price', 'button', 'members', 'training', 'regular', 'trips'].includes(key) ||
-      (key === 'desc' && !isTrip) ||
+      (key === 'desc' && !isTrip && tab !== 'community') ||
+      key === 'url' ||
       (key === 'date' && !isTrip)
     const time = key === 'from' || key === 'until'
     const inputType = dateField(tab, key)
@@ -114,7 +151,7 @@ export default function EntryForm({ tab, entry, exists, persist, exit, clone, se
           ? 'time'
           : key === 'email'
             ? 'email'
-            : ['kakao', 'store', 'article'].includes(key)
+            : ['kakao', 'store', 'article', 'url'].includes(key)
               ? 'url'
               : 'text'
     const props = {
@@ -252,71 +289,82 @@ export default function EntryForm({ tab, entry, exists, persist, exit, clone, se
     }
   }
   return (
-    <form className="entry" onSubmit={submit}>
-      <div className="flex">
-        <button onClick={exit} type="button" className="back">
-          <ArrowLeft />
-          목록으로
-        </button>
-        {exists && !singleton && tab !== 'photos' && (
-          <button type="button" className="tool" disabled={busy} onClick={clone}>
-            <Copy />
-            복제해서 추가
-          </button>
-        )}
-      </div>
-      <h2>
-        {tabs[tab]} {exists || singleton ? '수정' : '추가'}
-      </h2>
-      {event && <p>사이트에 공개됩니다. 이름이나 연락처는 쓰지 마세요. 시간은 한국 기준입니다.</p>}
-      {tab === 'slides' && (
-        <div className="slide-demo">
-          <img alt="" src={draft.image?.preview || media(draft.image)} />
-          <div>
-            <small>{draft.tag}</small>
-            <strong>
-              {draft.title || '제목'}
-              <br />
-              {draft.second}
-            </strong>
-            <p>{draft.desc}</p>
-          </div>
-        </div>
-      )}
-      {schema[tab].map(([title, fields], i) => (
-        <fieldset key={title} disabled={busy} className="form">
-          <h3 className="full">
-            {schema[tab].length > 1 && <small>0{i + 1}</small>}
-            {title}
-          </h3>
-          {title === 'Google 캘린더' && (
-            <p className="full">전체 공개로 설정한 캘린더 ID만 입력하세요. 비공개 주소를 넣지 마세요.</p>
+    <div className="edit-layout">
+      <form
+        ref={form}
+        className="entry"
+        onSubmit={submit}
+        onFocusCapture={(e) => {
+          const key = e.target.closest('[data-field]')?.dataset.field || e.target.name
+          if (key) focus(key)
+        }}
+      >
+        <div className="flex">
+          {!modal ? (
+            <button onClick={exit} type="button" className="back">
+              <ArrowLeft />
+              {singleton ? '돌아가기' : '목록으로'}
+            </button>
+          ) : (
+            <span className="modal-kicker">캘린더</span>
           )}
-          {Object.entries(fields).map(([key, label]) => field(key, label))}
-        </fieldset>
-      ))}
-      <div className="save-area">
-        {message && (
-          <div role="status" className={busy ? '' : 'error'}>
-            {message}
-          </div>
-        )}
-        <div className="save-actions">
-          {exists && !singleton && (
-            <button type="button" className="danger" disabled={busy} onClick={() => submit(null, true)}>
-              <Trash2 size={16} />
-              삭제
+          {exists && !singleton && tab !== 'photos' && (
+            <button type="button" className="tool" disabled={busy} onClick={clone}>
+              <Copy />
+              복제해서 추가
             </button>
           )}
-          <button type="button" className="tool" disabled={busy} onClick={exit}>
-            취소
-          </button>
-          <button type="submit" className="tool main-tool" disabled={busy}>
-            <Save size={16} />
-            저장
-          </button>
         </div>
-      </div>
-    </form>
+        <h2>
+          {event ? '일정' : tabs[tab]} {exists || singleton ? '수정' : '추가'}
+        </h2>
+        {event && <p>사이트에 공개됩니다. 이름이나 연락처는 쓰지 마세요. 시간은 한국 기준입니다.</p>}
+        {crumb}
+        {schema[tab].map(([title, fields], i) => (
+          <fieldset key={title} disabled={busy} className="form">
+            <h3 className="full">
+              {schema[tab].length > 1 && <small>0{i + 1}</small>}
+              {title}
+            </h3>
+            {title === 'Google 캘린더' && (
+              <p className="full">
+                전체 공개로 설정한 캘린더 ID만 입력하세요. 비공개 주소를 넣지 마세요.
+              </p>
+            )}
+            {tab === 'community' && i === 0 && <Connections />}
+            {Object.entries(fields).map(([key, label]) => field(key, label))}
+          </fieldset>
+        ))}
+        <div className="save-area">
+          {message && (
+            <div role="status" className={busy ? '' : 'error'}>
+              {message}
+            </div>
+          )}
+          <div className="save-actions">
+            {exists && !singleton && (
+              <button
+                type="button"
+                className="danger"
+                disabled={busy}
+                onClick={() => submit(null, true)}
+              >
+                <Trash2 size={16} />
+                삭제
+              </button>
+            )}
+            {button}
+            <button type="button" className="tool cancel-btn" disabled={busy} onClick={exit}>
+              취소
+            </button>
+            <button type="submit" className="tool main-tool" disabled={busy}>
+              <Save size={16} />
+              저장
+            </button>
+          </div>
+        </div>
+      </form>
+      {preview}
+    </div>
   )
 }

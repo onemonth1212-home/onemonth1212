@@ -3,54 +3,23 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpRight,
-  CalendarDays,
-  Camera,
-  Plane,
-  Image,
-  Inbox,
-  Users,
-  School,
-  Megaphone,
-  Home,
-  Rows3,
-  LayoutGrid,
-  MessagesSquare,
-  HelpCircle,
-  Settings,
-  ShieldCheck,
   Pencil,
   Search,
   Plus,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
 } from 'lucide-react'
-import { Context } from './ui'
+import PageMap, { PageNav, pageLabel } from './PageMap'
+import { Locations } from './Preview'
+import { Dialog, Context } from './ui'
 import { saveSite } from './db'
-import { tabs, defaults, singleTabs, prepareEntry } from './management'
+import { tabs, defaults, singleTabs, prepareEntry, editedSite, formDataFor } from './management'
 import { media, won } from './data'
 import { byTime, today } from './dates'
 import CalendarEditor from './CalendarEditor'
 import EntryForm from './EntryForm'
 import './admin.css'
-const icons = [
-  Inbox,
-  CalendarDays,
-  Plane,
-  Camera,
-  School,
-  Users,
-  Megaphone,
-  Image,
-  Home,
-  LayoutGrid,
-  ShieldCheck,
-  Rows3,
-  MessagesSquare,
-  HelpCircle,
-  Settings,
-]
-const sections = Object.keys(tabs)
-const groupTitles = { 0: '운영 관리', 7: '사이트 편집', 14: '설정' }
 function info(x, tab) {
   if (tab === 'tours')
     return [
@@ -67,7 +36,10 @@ function info(x, tab) {
 }
 export default function Workspace({ Panel, logout }) {
   const { data, ready } = useContext(Context)
-  const [tab, select] = useState('inbox'),
+  const [page, setPage] = useState('home'),
+    [target, setTarget] = useState(''),
+    [area, setArea] = useState(''),
+    [tab, select] = useState('map'),
     [item, edit] = useState(null),
     [msg, notify] = useState(''),
     [dirty, mark] = useState(false),
@@ -76,8 +48,11 @@ export default function Workspace({ Panel, logout }) {
     [mode, switchMode] = useState('달력'),
     [menu, show] = useState(false),
     [day, pick] = useState(today())
+  const calendarPage = page === 'calendar' && tab === 'events'
+  const modal = tab === 'events' && !!item
+  const editTab = item?.tab || tab
   const single = singleTabs.includes(tab)
-  const items = single || tab === 'inbox' ? [] : data[tab]
+  const items = single || tab === 'inbox' || tab === 'map' ? [] : data[tab]
   const reorder = tab !== 'events' && !q
   const list = items.filter((i) =>
     (i.title + ' ' + info(i, tab)).toLowerCase().includes(q.trim().toLowerCase()),
@@ -116,26 +91,66 @@ export default function Workspace({ Panel, logout }) {
     show(false)
     window.scrollTo(0, 0)
   }
-  function open(key, record) {
+  function goPage(name, mapOnly = false) {
     if (busy || !discard()) return
     reset()
+    edit(null)
+    setTarget('')
+    setArea('')
+    setPage(name)
+    if (name === 'inbox') {
+      select('inbox')
+      return
+    }
+    if (name === 'settings') {
+      select('settings')
+      start('settings', data.settings)
+      return
+    }
+    if (name === 'calendar' && !mapOnly) {
+      select('events')
+      switchMode('달력')
+      return
+    }
+    select('map')
+  }
+  function open(key, record, field = '', title = '') {
+    if (busy || !discard()) return
+    reset()
+    if (key === 'inbox') setPage('inbox')
+    setTarget(field)
+    setArea(title)
     select(key)
-    if (singleTabs.includes(key) || record) start(key, record || data[key])
+    if (singleTabs.includes(key) || record)
+      start(key, record || formDataFor(key, data), undefined, field)
     else edit(null)
   }
-  function start(key, record, date) {
-    reset()
+  function start(key, record, date, field = target) {
+    if (tab !== 'events' || (key !== 'tours' && key !== 'events')) reset()
+    else notify('')
     edit({
-      value: record ? prepareEntry(key, record) : { ...defaults(key, date), id: crypto.randomUUID() },
+      tab: key,
+      field,
+      value: record
+        ? prepareEntry(key, record)
+        : {
+            ...defaults(key, date || (key === 'events' ? day : undefined)),
+            ...(key === 'photos' && field ? { group: field } : {}),
+            id: crypto.randomUUID(),
+          },
       revision: data.revision || 0,
       key: crypto.randomUUID(),
     })
   }
   function exit() {
     if (!busy && discard()) {
-      reset()
+      if (modal) mark(false)
+      else reset()
       edit(null)
-      if (single) select('inbox')
+      if (single) {
+        if (page === 'settings') setPage('home')
+        select('map')
+      }
     }
   }
   function duplicate() {
@@ -145,28 +160,28 @@ export default function Workspace({ Panel, logout }) {
       id: crypto.randomUUID(),
       title: (item.value.title + ' 복사본').slice(0, tab === 'slides' ? 13 : 80),
     }
-    if (tab === 'tours')
+    if (editTab === 'tours')
       Object.assign(copy, { status: '오픈 예정', booked: 0, date: '', startDate: '', endDate: '' })
     if (tab === 'courses') copy.popular = false
-    reset()
-    edit({ value: copy, key: copy.id, revision: item.revision })
+    if (!modal) reset()
+    edit({ tab: editTab, value: copy, key: copy.id, revision: item.revision })
     mark(true)
   }
   async function persist(values, remove) {
     const id = item.value.id
-    const next = single
-      ? values[0]
-      : items.some((x) => x.id === id)
-        ? items.flatMap((x) => (x.id === id ? values : [x]))
-        : [...values, ...items]
-    if (tab === 'slides' && !next.length) throw Error('lastSlide')
-    if (tab === 'slides' && next.length > 5) throw Error('maxSlides')
+    const next = editedSite(data, editTab, id, values)
+    if (tab === 'slides' && !next.slides.length) throw Error('lastSlide')
+    if (tab === 'slides' && next.slides.length > 5) throw Error('maxSlides')
     lock(true)
     try {
-      await saveSite({ ...data, [tab]: next }, item.revision)
-      if (tab === 'events' && values[0]?.date) pick(values[0].date)
-      reset()
+      await saveSite(next, item.revision)
+      if (modal) {
+        mark(false)
+        if (editTab === 'events' && values[0]?.date && values[0].date !== item.value.date)
+          pick(values[0].date)
+      } else reset()
       edit(null)
+      if (single && page !== 'settings') select('map')
       notify(remove ? '삭제했습니다.' : '저장했습니다.')
     } finally {
       lock(false)
@@ -186,6 +201,23 @@ export default function Workspace({ Panel, logout }) {
       lock(false)
     }
   }
+  const editor = item && (
+    <EntryForm
+      key={item.key}
+      tab={editTab}
+      page={page}
+      initialField={item.field}
+      entry={item.value}
+      exists={singleTabs.includes(editTab) || data[editTab].some((x) => x.id === item.value.id)}
+      persist={persist}
+      exit={exit}
+      clone={duplicate}
+      setDirty={mark}
+      setSaving={lock}
+      open={open}
+      modal={modal}
+    />
+  )
   return (
     <div className="manage">
       <div className="work-heading">
@@ -211,45 +243,44 @@ export default function Workspace({ Panel, logout }) {
       <div className="workspace">
         <aside className={'sidebar' + (menu ? ' expanded' : '')}>
           <button className="mobile-select" onClick={() => show(!menu)} aria-expanded={menu}>
-            {tabs[tab]}
+            페이지 선택 · {pageLabel(page)}
             <ChevronDown />
           </button>
-          <div className="nav-items">
-            {sections.map((key, i) => {
-              const Icon = icons[i]
-              return (
-                <React.Fragment key={key}>
-                  {groupTitles[i] && <small>{groupTitles[i]}</small>}
-                  <button
-                    disabled={busy || (!ready && key !== 'inbox')}
-                    aria-pressed={tab === key}
-                    onClick={() => open(key)}
-                  >
-                    <Icon />
-                    {tabs[key]}
-                  </button>
-                </React.Fragment>
-              )
-            })}
-          </div>
+          <PageNav page={page} ready={ready} disabled={busy} onSelect={goPage} />
         </aside>
         <div className="content-panel">
+          {!calendarPage && page !== 'inbox' && page !== 'settings' && tab !== 'map' && (
+            <div className="page-path">
+              <button onClick={() => goPage(page, true)}>{pageLabel(page)} 페이지</button>
+              <ChevronRight size={14} />
+              <b>{area || tabs[tab]}</b>
+            </div>
+          )}
+          {msg && (
+            <div className="notice" role="status">
+              <CheckCircle2 size={17} />
+              {msg}
+            </div>
+          )}
+          {modal && (
+            <Dialog
+              className="calendar-modal"
+              label={editTab === 'events' ? '일정 편집' : '투어 편집'}
+              close={exit}
+            >
+              <div className="modal-content" key={item.key}>
+                {editor}
+              </div>
+            </Dialog>
+          )}
           {tab === 'inbox' ? (
             <Panel />
           ) : !ready ? (
             <p>공개 정보를 불러오는 중입니다.</p>
-          ) : item ? (
-            <EntryForm
-              key={item.key}
-              tab={tab}
-              entry={item.value}
-              exists={single || items.some((x) => x.id === item.value.id)}
-              persist={persist}
-              exit={exit}
-              clone={duplicate}
-              setDirty={mark}
-              setSaving={lock}
-            />
+          ) : tab === 'map' ? (
+            <PageMap key={page} page={page} open={open} />
+          ) : item && !modal ? (
+            editor
           ) : (
             <>
               <div className="flex">
@@ -267,7 +298,7 @@ export default function Workspace({ Panel, logout }) {
                 {!(tab === 'slides' && items.length >= 5) && (
                   <button
                     className="tool main-tool"
-                    onClick={() => start(tab, single ? data[tab] : null)}
+                    onClick={() => start(tab, single ? formDataFor(tab, data) : null)}
                   >
                     {single ? (
                       <>
@@ -277,17 +308,17 @@ export default function Workspace({ Panel, logout }) {
                     ) : (
                       <>
                         <Plus />
-                        추가
+                        {tab === 'events' ? '일정 추가' : '추가'}
                       </>
                     )}
                   </button>
                 )}
               </div>
-              {msg && (
-                <div className="notice" role="status">
-                  <CheckCircle2 size={17} />
-                  {msg}
-                </div>
+              {!calendarPage && <Locations tab={tab} />}
+              {tab === 'events' && page === 'calendar' && (
+                <button className="return-map" onClick={() => goPage(page, true)}>
+                  화면 구성·배너·Google 캘린더 연결 <ChevronRight size={14} />
+                </button>
               )}
               {single ? (
                 <p>수정 내용은 공개 사이트에서 바로 확인할 수 있습니다.</p>
@@ -317,7 +348,7 @@ export default function Workspace({ Panel, logout }) {
                       edit={(x) => start(tab, x)}
                       add={(d) => start(tab, null, d)}
                       openTour={(id) =>
-                        open(
+                        start(
                           'tours',
                           data.tours.find((t) => t.id === id),
                         )
@@ -337,8 +368,19 @@ export default function Workspace({ Panel, logout }) {
                           />
                         </div>
                       )}
+                      {tab === 'videos' && (
+                        <p>
+                          {items.length
+                            ? '등록한 영상이 목록 순서로 노출됩니다. 모든 영상을 지우면 최신 영상 3개를 자동으로 불러옵니다.'
+                            : '원먼스 최신 영상 3개를 자동으로 표시 중입니다. 영상을 추가하면 직접 고른 목록으로 바뀝니다.'}
+                        </p>
+                      )}
                       {tab === 'photos' && (
-                        <p>풀장과 바다 갤러리에 여러 장을 한 번에 올릴 수 있습니다.</p>
+                        <p>
+                          {target === '바다'
+                            ? '여기서 바다 분류 사진만 투어 사진에 표시됩니다. 풀장 사진은 촬영·편집에 표시됩니다.'
+                            : '풀장과 바다 갤러리에 여러 장을 한 번에 올릴 수 있습니다.'}
+                        </p>
                       )}
                       {tab === 'slides' && (
                         <p>첫 번째 사진부터 홈에 표시됩니다. 슬라이드는 5장까지 추가할 수 있습니다.</p>

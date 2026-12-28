@@ -166,6 +166,7 @@ function Library({ select, close }) {
 }
 export function PhotoPicker({
   value,
+  field,
   onChange,
   label,
   multiple = false,
@@ -222,7 +223,7 @@ export function PhotoPicker({
     commit(next)
   }
   return (
-    <div className="pic-field full" data-busy={busy ? 'yes' : 'no'}>
+    <div className="pic-field full" data-field={field} data-busy={busy ? 'yes' : 'no'}>
       <div className="field-caption">
         {label}
         {required ? ' *' : ''}

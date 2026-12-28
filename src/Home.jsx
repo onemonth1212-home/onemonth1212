@@ -12,9 +12,9 @@ import {
   Waves,
   CalendarCheck2,
 } from 'lucide-react'
-import { targetPage } from './content'
+import { targetPage, featuredTours } from './content'
 import { media, won } from './data'
-import { Section, ContactButton, CTA, useSite } from './ui'
+import { Section, ContactButton, CTA, usePreview, useSite } from './ui'
 import { TourGrid, Journal } from './Stories'
 import { Calendar } from './Schedule'
 
@@ -22,7 +22,13 @@ function Hero() {
   const [index, set] = useState(0),
     touch = useRef(0)
   const { slides } = useSite()
-  const active = Math.min(index, slides.length - 1)
+  const chosen = usePreview().slide
+  const active = chosen
+    ? Math.max(
+        0,
+        slides.findIndex((s) => s.id === chosen),
+      )
+    : Math.min(index, slides.length - 1)
   if (!slides.length) return null
   const { image, tag, title: first, second: last, desc, button: btn, link } = slides[active]
   const url = targetPage(link)
@@ -30,6 +36,7 @@ function Hero() {
   return (
     <section
       className="hero"
+      data-entry={slides[active].id}
       onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         let d = touch.current - e.changedTouches[0].clientX
@@ -58,7 +65,7 @@ function Hero() {
             </svg>
             {tag}
           </div>
-          <h1 className={Math.max(first.length, last?.length || 0) > 10 ? 'long-title' : ''}>
+          <h1 className={Math.max(first?.length || 0, last?.length || 0) > 10 ? 'long-title' : ''}>
             {first}
             {last && (
               <>
@@ -96,6 +103,7 @@ function Hero() {
             {slides.map((s, i) => (
               <button
                 key={s.id}
+                data-entry={s.id}
                 aria-label={s.title + ' 슬라이드'}
                 aria-pressed={active === i}
                 onClick={() => set(i)}
@@ -124,7 +132,7 @@ export function Stats() {
           [CalendarCheck2, '정기 트레이닝', '월', home.regular, '회'],
           [Plane, '국내외 투어와 MT', '연', home.trips, '회 이상'],
         ].map(([Icon, name, pre, num, unit]) => (
-          <div className="stat" key={name}>
+          <div className="stat" key={name} data-stat={name}>
             <Icon />
             <div>
               <span>{name}</span>
@@ -141,7 +149,8 @@ export function Stats() {
 }
 export function Reasons() {
   const { home, highlights } = useSite(),
-    [active, set] = useState(0)
+    [active, set] = useState(0),
+    selected = usePreview().highlight
   if (!highlights.length) return null
   return (
     <Section tone="reasons-section">
@@ -154,9 +163,9 @@ export function Reasons() {
           <h2>원스 다이브를 고르는 이유</h2>
           <div className="reason-list">
             {highlights.map(({ id, title, desc }, i) => {
-              const open = active === i
+              const open = selected ? selected === id : active === i
               return (
-                <div key={id}>
+                <div key={id} data-entry={id}>
                   <button aria-expanded={open} onClick={() => set(open ? -1 : i)}>
                     <small>{String(i + 1).padStart(2, '0')}</small>
                     {title}
@@ -174,7 +183,7 @@ export function Reasons() {
 }
 export function CourseCard({ c }) {
   return (
-    <Link className="card" to={'/courses/' + c.id}>
+    <Link className="card" data-entry={c.id} to={'/courses/' + c.id}>
       <div className="photo">
         <img src={media(c.image)} loading="lazy" alt="" />
         <span className="badge">{c.level}</span>
@@ -192,12 +201,12 @@ export function CourseCard({ c }) {
     </Link>
   )
 }
-export function Notices() {
+export function Notices({ title = '공지사항' }) {
   const { notices } = useSite()
   return notices.length ? (
-    <Section title="공지사항" tag="NOTICE">
+    <Section id="notices" title={title} tag="NOTICE">
       {notices.map((n) => (
-        <details key={n.id}>
+        <details key={n.id} data-entry={n.id}>
           <summary>
             {n.title} <small>{n.date}</small>
           </summary>
@@ -210,9 +219,7 @@ export function Notices() {
 export default function Home() {
   const { courses, tours, services } = useSite()
   const available = tours.filter((t) => t.status === '모집 중')
-  const featured = available.length
-    ? available
-    : tours.filter((t) => t.status === '오픈 예정').concat(tours.filter((t) => t.status === '지난 투어'))
+  const featured = featuredTours(tours)
   return (
     <>
       <Hero />
@@ -222,7 +229,7 @@ export default function Home() {
         <Section tag="SERVICES" title="원스 다이브와 함께하기" tone="pale services">
           <div className="grid four">
             {services.map(({ title, link, image, tag, id }) => (
-              <Link key={id} to={targetPage(link)} className="tile">
+              <Link key={id} data-entry={id} to={targetPage(link)} className="tile">
                 <img src={media(image)} loading="lazy" alt="" />
                 <span>{tag}</span>
                 <h3>

@@ -1,22 +1,19 @@
 import React, { useEffect, useState, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, useLocation } from 'react-router-dom'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
 import { nav } from './data'
 import { siteData } from './content'
 import './design.css'
-import { Header, Footer, Context, ContactButton, Section } from './ui'
-import Home from './Home'
-import { Course, Courses } from './Courses'
-import { Service, Tours, Tour } from './Stories'
-import { About, Instructors, Contact, Community, Policy } from './Pages'
-import Schedule from './Schedule'
+import { Header, Footer, Context, ContactButton } from './ui'
+import SitePages from './SitePages'
 const Admin = lazy(() => import('./Admin'))
 function App() {
   const [data, set] = useState(siteData),
     [ready, load] = useState(false)
-  const { pathname, search, hash } = useLocation()
+  const { pathname, hash } = useLocation()
+  const admin = /^\/admin\/?$/i.test(pathname)
   useEffect(() => {
     let unsubscribe
     import('./db')
@@ -52,30 +49,10 @@ function App() {
       <Header />
       <main className={pathname === '/' ? '' : 'inner'}>
         <Suspense fallback={<div className="wrap pad">불러오는 중…</div>}>
-          <Routes>
-            <Route index element={<Home />} />
-            <Route path="about" element={<About />} />
-            <Route path="instructors" element={<Instructors />} />
-            <Route path="courses" element={<Courses />} />
-            <Route path="courses/:id" element={<Course />} />
-            <Route path="calendar" element={<Schedule />} />
-            <Route path="tours" element={<Tours />} />
-            <Route path="tours/:id" element={<Tour />} />
-            <Route path="community" element={<Community />} />
-            <Route path="contact" element={<Contact key={search} />} />
-            <Route path="photo" element={<Service />} />
-            <Route path="gear" element={<Service gear />} />
-            <Route path="terms" element={<Policy />} />
-            <Route path="privacy" element={<Policy privacy />} />
-            <Route path="admin" element={<Admin />} />
-            <Route
-              path="*"
-              element={<Section title="페이지를 찾을 수 없습니다" to="/" link="홈으로" />}
-            />
-          </Routes>
+          {admin ? <Admin /> : <SitePages />}
         </Suspense>
       </main>
-      {pathname !== '/admin' && (
+      {!admin && (
         <>
           <Footer />
           <ContactButton floating />

@@ -109,7 +109,7 @@ export function Courses() {
         </h3>
         <div className="prices">
           {list.map((c) => (
-            <Link to={c.id} key={c.id}>
+            <Link to={c.id} key={c.id} data-entry={c.id}>
               <img src={media(c.image)} loading="lazy" alt="" />
               <div className="course-info">
                 <small>
@@ -154,6 +154,7 @@ export function Course() {
     <>
       <Banner label={c.type + ' / ' + c.level} title={c.title} desc={c.desc} image={c.image} />
       <Section
+        id="course-info"
         title="교육 상세"
         to={'/courses' + (c.type === '스쿠버다이빙' ? '?type=scuba' : '')}
         link="과정 목록"
@@ -191,8 +192,8 @@ export function Course() {
       {testimonials.length > 0 && (
         <Section title="원스 다이브 수강 후기" tone="pale">
           <div className="grid">
-            {testimonials.map(({ title: q, desc: a }) => (
-              <article className="box" key={q}>
+            {testimonials.map(({ title: q, desc: a, id: reviewId }) => (
+              <article className="box" key={reviewId} data-entry={reviewId}>
                 <h3>{q}</h3>
                 <p>{a}</p>
               </article>

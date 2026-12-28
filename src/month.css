@@ -1,0 +1,245 @@
+.month-grid {
+  --cell-top: 40px;
+  --row-height: 42px;
+  --cell-height: 114px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 20px 0;
+  container-type: inline-size;
+}
+.editable-month {
+  --cell-top: 35px;
+  --row-height: 35px;
+  --cell-height: 83px;
+}
+.week-labels,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.week-labels {
+  background: #f4f8fa;
+  text-align: center;
+}
+.week-labels b {
+  font-size: 14px;
+  padding: 12px 0;
+  font-weight: 620;
+}
+.week {
+  position: relative;
+  border-top: 1px solid var(--line);
+  grid-template-rows: var(--cell-top) repeat(var(--lanes), minmax(var(--row-height), auto)) minmax(
+      6px,
+      1fr
+    );
+  min-height: var(--cell-height);
+}
+.day-cell {
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding-left: 5px;
+  border-left: 1px solid #e6eef1;
+}
+.day-cell:first-child {
+  border: 0;
+}
+.day-cell span {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  width: 28px;
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 50%;
+}
+.day-cell:first-child span,
+.week-labels b:first-child {
+  color: #c25b61;
+}
+.day-cell:nth-child(7) span,
+.week-labels b:last-child {
+  color: #2977a3;
+}
+.day-cell.outside {
+  background: #f8fafb;
+}
+.day-cell.current-day {
+  background: #f1fbfb;
+}
+.day-cell.current-day span {
+  background: var(--teal);
+  color: white;
+}
+.day-cell[aria-pressed='true'] {
+  background: #e7f6f6;
+  box-shadow: inset 0 0 0 1px #70c1c2;
+}
+.day-cell[aria-pressed='true'] span {
+  background: #093650;
+  color: white;
+}
+button.day-cell:hover {
+  background: #ecf7f9;
+}
+.day-cell:focus-visible {
+  outline-offset: -3px;
+}
+.range-bar.event {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  gap: 2px;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  text-align: left;
+  margin: 2px 4px;
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 7px;
+  box-shadow: inset 3px 0 currentColor;
+  font-size: 14px;
+  font-weight: 670;
+  line-height: 1.4;
+}
+.range-bar.type2 {
+  --bg: #ffefae;
+  --ink: #775300;
+  box-shadow: inset 3px 0 #ecb523;
+}
+.range-bar > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.range-bar small {
+  margin-left: 8px;
+  color: inherit;
+  font-weight: 540;
+  font-size: 0.94em;
+}
+.range-bar svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.range-bar.from-prev {
+  margin-left: 0;
+  padding-left: 2px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  box-shadow: none;
+}
+.range-bar.to-next {
+  margin-right: 0;
+  padding-right: 2px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.to-next svg:last-child {
+  margin-left: auto;
+}
+:is(button, a).range-bar:hover {
+  filter: saturate(1.25) brightness(0.96);
+}
+.editable-month .range-bar {
+  font-size: 13px;
+}
+@container (max-width:660px) {
+  .week {
+    --cell-top: 32px;
+    --row-height: 29px;
+    --cell-height: 68px;
+  }
+  .day-cell {
+    padding-left: 0;
+    justify-content: center;
+  }
+  .day-cell span {
+    height: 23px;
+    width: 23px;
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .month-grid .range-bar.event {
+    font-size: 12px;
+    margin: 1px 2px;
+    padding: 4px 5px;
+    box-shadow: none;
+    border-radius: 5px;
+    gap: 0;
+  }
+  .month-grid .range-bar.from-prev {
+    margin-left: 0;
+    padding-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .month-grid .range-bar.to-next {
+    margin-right: 0;
+    padding-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .range-bar svg {
+    width: 12px;
+  }
+  .week-labels b {
+    font-size: 12px;
+    padding: 10px 0;
+  }
+}
+@container (max-width:405px) {
+  .month-grid .range-bar.event {
+    font-size: 11px;
+    letter-spacing: -0.04em;
+    padding-inline: 3px;
+    margin-inline: 1px;
+  }
+  .range-bar small {
+    display: none;
+  }
+}
+
+@container (min-width:661px) {
+  .range-bar.one-column small {
+    margin-left: 0;
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .range-bar.one-column > span {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 650px) {
+  .month + .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 20px 0;
+    gap: 7px;
+  }
+  .month + .legend button {
+    padding: 9px 5px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .agenda.mobile > div > b {
+    font-size: 14px;
+  }
+  .agenda.mobile > div > span:not(.event) {
+    font-size: 13px;
+  }
+}

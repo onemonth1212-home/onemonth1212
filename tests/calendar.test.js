@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { daysFor, monthOf, byTime, localSchedule } from '../src/dates.js'
-import { entries, validateEntry, prepareEntry } from '../src/management.js'
-import { siteData } from '../src/content.js'
+import { daysFor, monthOf, byTime, localSchedule, calendarWeeks, scheduleRanges } from '../src/dates.js'
+import { entries, validateEntry, prepareEntry, formDataFor, editedSite } from '../src/management.js'
+import { siteData, youtubeId, communityText } from '../src/content.js'
 import { eventsInMonth } from '../lib/calendar.js'
 const calendar = (detail) =>
   'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:abcd\r\nSUMMARY:수업 가능\r\nDESCRIPTION:do not show this\r\n' +
@@ -83,4 +83,65 @@ test('initial photo refresh preserves uploaded photos and user edits, including 
   assert.equal(data.settings.phone, 'custom')
   assert.equal(data.events.length, 1)
   assert.deepEqual(siteData({ ...data, photos: [] }).photos, [])
+})
+
+test('same date ranges are contiguous, span Sunday and preserve separate occurrences', () => {
+  const events = [
+    { title: 'A', id: 'one', date: '2027-01-01', endDate: '2027-01-05' },
+    { title: 'A', id: 'two', date: '2027-01-02', endDate: '2027-01-03' },
+    { title: 'A', id: 'three', date: '2027-01-06' },
+    { title: 'A', id: 'four', date: '2027-01-07' },
+  ]
+  const dates = localSchedule(events, [], '2027-01')
+  assert.equal(scheduleRanges(dates).length, 4)
+  const weeks = calendarWeeks('2027-01', dates)
+  assert.equal(weeks[0].lanes, 2)
+  assert.equal(weeks[1].lanes, 2)
+  assert.deepEqual(
+    weeks
+      .flatMap((w) => w.bars)
+      .filter((b) => b.event.id === 'one')
+      .map((b) => [b.column, b.span, b.before, b.after]),
+    [
+      [5, 2, false, true],
+      [0, 3, true, false],
+    ],
+  )
+  assert.equal(weeks[1].bars.length, 4)
+})
+test('tour spans month boundaries, Google events preserve duration with no UID in output', () => {
+  const dec = localSchedule(
+    [],
+    [{ id: 'tour', title: 'Tour', startDate: '2026-12-29', endDate: '2027-01-04' }],
+    '2027-01',
+  )
+  const weeks = calendarWeeks('2027-01', dec)
+  assert.equal(weeks[0].bars[0].before, true)
+  assert.equal(weeks[0].bars[0].span, 2)
+  assert.equal(weeks[1].bars[0].span, 2)
+  const feed = read('DTSTART;VALUE=DATE:20270101\nDTEND;VALUE=DATE:20270105')
+  assert.equal(scheduleRanges(feed).length, 1)
+  assert.equal(calendarWeeks('2027-01', feed)[0].bars[0].after, true)
+  assert.ok(!JSON.stringify(feed).includes('abcd'))
+})
+test('community links to existing banner and membership data, preserves edits and validates links', () => {
+  const data = siteData({
+    settings: { membership: '기존 가입 안내', store: 'https://example.org' },
+    covers: { community: 'hero' },
+  })
+  const source = formDataFor('community', data)
+  assert.equal(source.image, 'hero')
+  assert.equal(source.membership, '기존 가입 안내')
+  const next = editedSite(data, 'community', null, [
+    { ...source, membership: '새 안내', image: 'crew', benefits: [], showFaq: false },
+  ])
+  assert.equal(next.settings.membership, '새 안내')
+  assert.equal(next.settings.store, 'https://example.org')
+  assert.equal(next.covers.community, 'crew')
+  assert.deepEqual(siteData(next).community.benefits, [])
+  assert.equal(siteData(next).community.showFaq, false)
+  assert.equal(communityText('회원 {회원}명', { members: 44 }), '회원 44명')
+  assert.equal(youtubeId('https://www.youtube.com/shorts/tcLUvNjjYyM'), 'tcLUvNjjYyM')
+  assert.ok(validateEntry('videos', { url: 'https://example.com/watch?v=tcLUvNjjYyM' }))
+  assert.ok(validateEntry('posts', { url: 'javascript:alert(1)', image: 'hero' }))
 })

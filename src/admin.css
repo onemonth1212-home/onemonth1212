@@ -373,47 +373,6 @@ main:has(.admin) {
   color: #007978;
   font-weight: 600;
 }
-.slide-demo {
-  position: relative;
-  overflow: hidden;
-  background: #002342;
-  border-radius: 13px;
-  margin-top: 20px;
-  color: white;
-  padding: 6%;
-}
-.slide-demo img,
-.slide-demo:after {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
-}
-.slide-demo:after {
-  content: '';
-  background: linear-gradient(90deg, #031b31dc, transparent);
-}
-.slide-demo div {
-  position: relative;
-  z-index: 1;
-  width: 56%;
-}
-.slide-demo small {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: #bdf4ef;
-}
-.slide-demo strong {
-  display: block;
-  margin: 10px 0;
-  font-size: clamp(20px, 2.5vw, 34px);
-  line-height: 1.24;
-}
-.slide-demo p {
-  margin: 0;
-  color: white;
-  font-size: 13px;
-}
 .pic-field {
   min-width: 0;
 }
@@ -533,50 +492,10 @@ dialog:has(.library) {
 .admin-month {
   margin-top: 24px;
 }
-.picker-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  text-align: center;
-  margin-top: 15px;
-}
-.picker-grid > b {
-  font-weight: 500;
-  color: #5b7283;
+.manage .month-hint {
   font-size: 14px;
-  padding: 9px 0;
-}
-.picker-grid > button {
-  font-size: 16px;
-  border-radius: 9px;
-  min-height: 61px;
-  border: 1px solid #e7eef1;
-}
-.picker-grid > button:hover,
-.picker-grid > .now {
-  background: #e8f7f7;
-}
-.picker-grid > button[aria-pressed='true'] {
-  background: #083854;
-  color: white;
-  border-color: #083854;
-  font-weight: 690;
-}
-.picker-grid > button div {
-  height: 7px;
-  margin-top: 5px;
-}
-.picker-grid i {
-  display: inline-block;
-  vertical-align: top;
-  background: var(--ink);
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin: 0 2px;
-}
-.picker-grid .type2 {
-  background: #efbb2e;
+  margin: 18px 0 0;
+  color: #486479;
 }
 .admin-month .legend {
   gap: 18px;
@@ -754,12 +673,6 @@ dialog:has(.library) {
   .save-actions .tool {
     min-width: 72px;
   }
-  .slide-demo div {
-    width: 83%;
-  }
-  .slide-demo p {
-    font-size: 11px;
-  }
   .entry .flex {
     gap: 3px;
   }
@@ -768,18 +681,6 @@ dialog:has(.library) {
   }
   .day-info h3 {
     font-size: 17px;
-  }
-  .picker-grid {
-    gap: 3px;
-  }
-  .picker-grid > button {
-    font-size: 14px;
-    min-height: 46px;
-  }
-  .picker-grid i {
-    width: 5px;
-    height: 5px;
-    margin: 0 1px;
   }
   .admin-month .legend {
     gap: 9px;
@@ -808,5 +709,68 @@ dialog:has(.library) {
   .manage summary {
     font-size: 16px;
     flex-wrap: wrap;
+  }
+}
+
+#root:has(.admin.logged) > header {
+  display: none;
+}
+main.inner:has(.admin.logged) {
+  --head: 0px;
+  padding-top: 0;
+}
+.admin.logged.wrap {
+  padding-top: 30px;
+}
+.admin .entry :is(input, textarea, select, .pic-field) {
+  scroll-margin-block: 95px;
+}
+.admin .entry :is(label, .pic-field):focus-within {
+  color: #006b75;
+}
+.entry [data-field].selected-field,
+.entry .selected-field:not(:focus) {
+  outline: 2px solid #24a5a5;
+  outline-offset: 3px;
+  border-radius: 7px;
+}
+@media (max-width: 950px) {
+  .admin .sidebar:not(.expanded) {
+    position: sticky;
+    top: 5px;
+    z-index: 4;
+    box-shadow: 0 4px 12px #071c3410;
+  }
+  .admin .sidebar.expanded {
+    position: sticky;
+    top: 5px;
+    z-index: 4;
+    max-height: 85dvh;
+    overflow: auto;
+    box-shadow: 0 10px 25px #071c3418;
+  }
+  .admin .sidebar .mobile-select {
+    position: sticky;
+    top: 0;
+  }
+}
+@media (min-width: 1160px) {
+  .calendar-modal .viewer-head {
+    padding-right: 36px;
+  }
+}
+@media (max-width: 375px) {
+  .admin-month .legend {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .entry .save-actions {
+    gap: 4px;
+  }
+  .entry .save-actions .tool {
+    min-width: 0;
+  }
+  .admin .item-row .adminrow > img {
+    width: 51px;
   }
 }

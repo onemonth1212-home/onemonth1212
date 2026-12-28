@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Menu, X, ArrowUpRight, ArrowRight, Plus, Instagram, Youtube, Send } from 'lucide-react'
 import { nav, instagram, youtube, blog, safeLink, media, initial } from './data'
 export const Context = createContext({ data: initial })
+export const usePreview = () => useContext(Context).preview || {}
 export const useSite = () => useContext(Context).data
 export function Logo() {
   return (
@@ -27,10 +28,12 @@ export function Social() {
   )
 }
 export function Header() {
+  const preview = usePreview().path
   const { pathname } = useLocation(),
     [open, toggle] = useState(false),
-    [scrolled, scroll] = useState(window.scrollY > 35)
+    [scrolled, scroll] = useState(!preview && window.scrollY > 35)
   useEffect(() => {
+    if (preview) return
     let check = () => scroll(window.scrollY > 35)
     window.addEventListener('scroll', check)
     return () => window.removeEventListener('scroll', check)
@@ -90,7 +93,7 @@ export function Talk({ label = false }) {
     </svg>
   )
 }
-export function Dialog({ close, children }) {
+export function Dialog({ close, children, label, className }) {
   const ref = useRef()
   useEffect(() => {
     let d = ref.current
@@ -100,7 +103,12 @@ export function Dialog({ close, children }) {
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      aria-label={label}
+      className={className}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}
@@ -225,8 +233,8 @@ export function Rows({ rows }) {
     <dl className="rows">
       {rows
         .filter((r) => r[1])
-        .map(([k, v]) => (
-          <div key={k}>
+        .map(([k, v, id]) => (
+          <div key={id || k} data-entry={id} data-row={k}>
             <dt>{k}</dt>
             <dd>{v}</dd>
           </div>
@@ -234,13 +242,13 @@ export function Rows({ rows }) {
     </dl>
   )
 }
-export function FAQ() {
+export function FAQ({ title = '자주 묻는 질문' }) {
   const { questions } = useSite()
   if (!questions.length) return null
   return (
-    <Section tag="FAQ" title="자주 묻는 질문">
+    <Section id="faq" tag="FAQ" title={title}>
       {questions.map(({ title: q, desc: a, id }) => (
-        <details key={id}>
+        <details key={id} data-entry={id}>
           <summary>
             {q}
             <Plus size={20} />
@@ -319,12 +327,12 @@ export function Footer() {
     </footer>
   )
 }
-export function Actions({ interest = '' }) {
+export function Actions({ interest = '', label = '상담 신청하기' }) {
   let params = '?interest=' + encodeURIComponent(interest)
   return (
     <div className="actions">
       <Link className="btn primary" to={'/contact' + params + '#form'}>
-        상담 신청하기 <Send size={17} />
+        {label} <Send size={17} />
       </Link>
       <ContactButton params={params} className="btn outline" />
     </div>

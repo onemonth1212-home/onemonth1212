@@ -5,6 +5,7 @@ import { media, instagram, cancel, safeLink } from './data'
 import { Section, Banner, ContactButton, Actions, FAQ, Rows, useSite, Business, Social, CTA } from './ui'
 import { Stats, Reasons, Notices } from './Home'
 import { Stories, Journal } from './Stories'
+import { communityText } from './content'
 import { today } from './dates'
 export function About() {
   const { settings, home } = useSite()
@@ -12,7 +13,7 @@ export function About() {
     <>
       <Banner label="ABOUT US" title="원스 다이브 이야기" />
       <Stats />
-      <Section>
+      <Section id="story">
         <div className="duo">
           <img src={media(home.storyImage)} alt="원스 다이브" />
           <div>
@@ -26,7 +27,7 @@ export function About() {
         </div>
       </Section>
       <Reasons />
-      <Section title="원스 다이브의 안전 기준" tone="pale" tag="SAFETY">
+      <Section id="standards" title="원스 다이브의 안전 기준" tone="pale" tag="SAFETY">
         <Rows
           rows={[
             ['강사 자격', '전 강사 AIDA Safety 및 응급처치 자격 보유'],
@@ -64,8 +65,8 @@ export function Instructors() {
     <>
       <Banner title="강사 소개" label="INSTRUCTORS" desc="목표와 속도에 맞는 강사를 직접 선택하세요." />
       {instructors.map((i) => (
-        <Section key={i.id} title={i.title} tag={i.role}>
-          <div className="duo profile">
+        <Section id={'coach-' + i.id} key={i.id} title={i.title} tag={i.role}>
+          <div className="duo profile" data-entry={i.id}>
             {i.image ? (
               <img src={media(i.image)} alt={i.title} />
             ) : (
@@ -92,31 +93,21 @@ export function Instructors() {
   )
 }
 export function Community() {
-  const { settings, home } = useSite()
+  const { settings, home, community: c } = useSite()
   return (
     <>
-      <Banner
-        title="커뮤니티"
-        label="COMMUNITY"
-        image="crew"
-        desc={'수료 후에도 ' + home.members + '여 명의 동료와 함께 다이빙합니다.'}
-      />
-      <Notices />
-      <Section title="회원 혜택" tag="MEMBERSHIP">
-        <Rows
-          rows={[
-            ['정기 트레이닝', '월 ' + home.regular + '회 · 무료'],
-            ['무료 트레이닝', '월 ' + home.training + '회 이상 · 무료'],
-            ['국내외 투어와 회원 MT', '연 ' + home.trips + '회 이상 · 일정별 비용 안내'],
-            ['커뮤니티', home.members + '여 명 활동'],
-          ]}
-        />
-        <p>{settings.membership}</p>
-        <Actions interest="회원 가입 및 트레이닝" />
+      <Banner title={c.title} label="COMMUNITY" image="crew" desc={communityText(c.desc, home)} />
+      {c.showNotices && <Notices title={c.noticesTitle} />}
+      <Section id="benefits" title={c.benefitTitle} tag="MEMBERSHIP">
+        {c.benefits.length > 0 && (
+          <Rows rows={c.benefits.map((b) => [b.title, communityText(b.desc, home), b.id])} />
+        )}
+        <p className="pre">{settings.membership}</p>
+        <Actions interest={c.interest} label={c.button} />
       </Section>
-      <Journal />
+      {c.showJournal && <Journal title={c.journalTitle} showVideos={c.showVideos} />}
       <Stories />
-      <FAQ />
+      {c.showFaq && <FAQ title={c.faqTitle} />}
     </>
   )
 }

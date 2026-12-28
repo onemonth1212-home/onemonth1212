@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowUpRight, Play, ExternalLink, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Banner, Section, Rows, Tabs, Dialog, useSite, Actions, ContactButton } from './ui'
-import { statusList, cancel, media, safeLink, youtube, blog } from './data'
+import { Banner, Section, Rows, Tabs, Dialog, useSite, usePreview, Actions, ContactButton } from './ui'
+import { statusList, cancel, media, safeLink, youtube } from './data'
+import { youtubeId } from './content'
 
 function quota(t) {
   const known = Number(t.capacity) > 0 && String(t.booked ?? '') !== ''
@@ -27,7 +28,7 @@ export function TourGrid({ tours }) {
   return (
     <div className="grid">
       {tours.map((t) => (
-        <Link className="card" to={'/tours/' + t.id} key={t.id}>
+        <Link className="card" data-entry={t.id} to={'/tours/' + t.id} key={t.id}>
           <div className="photo">
             <img loading="lazy" src={media(t.image)} alt="" />
             <span className="badge">{t.status}</span>
@@ -95,7 +96,7 @@ export function Tour() {
   return (
     <>
       <Banner label={t.status} title={t.title} image={t.image} desc={t.desc} />
-      <Section title={past ? '여행 기록' : '투어 안내'} to="/tours" link="투어 목록">
+      <Section id="tour-info" title={past ? '여행 기록' : '투어 안내'} to="/tours" link="투어 목록">
         {past && !t.plan && !t.date && !t.cost && !t.condition && !t.includes && !t.stay ? (
           <p>{t.desc} · 원스 다이브와 함께 다녀온 바다입니다.</p>
         ) : (
@@ -135,7 +136,7 @@ export function Tour() {
         )}
       </Section>
       {t.gallery?.length > 0 && (
-        <Section title="투어 사진" tone="pale">
+        <Section id="tour-gallery" title="투어 사진" tone="pale">
           <Gallery items={t.gallery.map((image, i) => ({ image, title: t.title + ' ' + (i + 1) }))} />
         </Section>
       )}
@@ -160,7 +161,7 @@ export function Gallery({ group, items }) {
   return list.length ? (
     <div className="grid gallery">
       {list.map((p, i) => (
-        <button className="photo" key={p.id || i} onClick={() => set(i)}>
+        <button className="photo" data-entry={p.id} key={p.id || i} onClick={() => set(i)}>
           <img src={media(p.image)} loading="lazy" alt={p.title} />
           <span>{p.title}</span>
         </button>
@@ -192,27 +193,35 @@ const videos = [
   ['gKEcBcsxvug', '말레이시아 현지인들의 휴양지를 찾아서'],
 ]
 function Videos() {
-  const [items, set] = useState(videos)
+  const { videos: manual } = useSite()
+  const [latest, set] = useState(videos)
+  const items = manual.length ? manual.map((v) => [youtubeId(v.url), v.title, v.id]) : latest
   useEffect(() => {
+    if (manual.length) return
     fetch('/api/videos')
       .then((r) => r.json())
       .then((v) => {
         if (v.length) set(v)
       })
       .catch(() => {})
-  }, [])
+  }, [manual.length])
   return (
     <div className="grid">
-      {items.map(([id, name]) => (
+      {items.map(([id, name, entry]) => (
         <a
           className="card"
           href={'https://www.youtube.com/watch?v=' + id}
-          key={id}
+          key={entry || id}
+          data-entry={entry}
           target="_blank"
           rel="noreferrer"
         >
           <div className="photo">
-            <img loading="lazy" src={'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'} alt="" />
+            {id ? (
+              <img loading="lazy" src={'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'} alt="" />
+            ) : (
+              <img alt="" src={media('hero')} />
+            )}
             <Play fill="white" />
           </div>
           <div className="cardin">
@@ -223,17 +232,22 @@ function Videos() {
     </div>
   )
 }
-export function Journal() {
+export function Journal({ title = '후기와 사진', showVideos = true }) {
   const { testimonials } = useSite()
-  const [tab, set] = useState('수강생 후기')
+  const [selected, set] = useState(usePreview().journal || '수강생 후기')
+  const tab = !showVideos && selected === '유튜브' ? '수강생 후기' : selected
   return (
-    <Section tone="pale" title="후기와 사진" tag="DIVE LOG">
-      <Tabs options={['수강생 후기', '투어 사진', '유튜브']} current={tab} change={set} />
+    <Section id="journal" tone="pale" title={title} tag="DIVE LOG">
+      <Tabs
+        options={showVideos ? ['수강생 후기', '투어 사진', '유튜브'] : ['수강생 후기', '투어 사진']}
+        current={tab}
+        change={set}
+      />
       {tab === '수강생 후기' ? (
         <div className="grid quotes">
           {!testimonials.length && <p>아직 등록된 후기가 없습니다.</p>}
           {testimonials.map(({ title: q, desc: a, image: img, id }) => (
-            <article key={id} className="card">
+            <article key={id} data-entry={id} className="card">
               <div className="photo">
                 <img loading="lazy" src={media(img)} alt="" />
               </div>
@@ -244,7 +258,7 @@ export function Journal() {
             </article>
           ))}
         </div>
-      ) : tab === '유튜브' ? (
+      ) : tab === '유튜브' && showVideos ? (
         <Videos />
       ) : (
         <Gallery group="바다" />
@@ -252,63 +266,52 @@ export function Journal() {
     </Section>
   )
 }
-const posts = [
-  [
-    '투어 후기',
-    '이시가키 프리다이빙 투어',
-    '일본 이시가키의 바다와 현지에서 겪은 뜻밖의 에피소드를 만나보세요.',
-    'manta',
-    '224483812972',
-  ],
-  [
-    '교육 정보',
-    '자격증 따고 나서 뭐 하지?',
-    '첫 자격을 취득한 다음, 어떤 훈련과 경험을 쌓으면 좋을지 소개합니다.',
-    'lesson',
-    '224520929996',
-  ],
-  [
-    '장비',
-    '내 장비 무엇부터 살까?',
-    '첫 장비를 고르는 순서와 예산을 원먼스와 함께 정리해 봅니다.',
-    'gear',
-    '224520927179',
-  ],
-]
 export function Stories() {
+  const { posts, community: c } = useSite()
   return (
     <>
-      <Section title="프리다이빙 이야기" tag="BLOG">
-        <div className="grid">
-          {posts.map(([tag, title, desc, img, id]) => (
-            <a key={id} className="card" href={blog + '/' + id} target="_blank" rel="noreferrer">
-              <div className="photo">
-                <img src={media(img)} alt="" loading="lazy" />
-                <span className="badge">{tag}</span>
-              </div>
-              <div className="cardin">
-                <h3>
-                  {title} <ExternalLink size={18} />
-                </h3>
-                <p>{desc}</p>
-              </div>
+      {c.showPosts && posts.length > 0 && (
+        <Section id="posts" title={c.postsTitle} tag="BLOG">
+          <div className="grid">
+            {posts.map(({ tag, title, desc, image: img, id, url }) => (
+              <a
+                key={id}
+                data-entry={id}
+                className="card"
+                href={safeLink(url) || undefined}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <div className="photo">
+                  <img src={media(img)} alt="" loading="lazy" />
+                  <span className="badge">{tag}</span>
+                </div>
+                <div className="cardin">
+                  <h3>
+                    {title} <ExternalLink size={18} />
+                  </h3>
+                  <p>{desc}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </Section>
+      )}
+      {c.showVideos && (
+        <Section id="videos" title={c.videosTitle} tag="YOUTUBE">
+          <Videos />
+          <p>
+            <a className="textlink" href={youtube}>
+              채널에서 더 보기 ↗
             </a>
-          ))}
-        </div>
-      </Section>
-      <Section title="원먼스 최신 영상" tag="YOUTUBE">
-        <Videos />
-        <p>
-          <a className="textlink" href={youtube}>
-            채널에서 더 보기 ↗
-          </a>
-        </p>
-      </Section>
+          </p>
+        </Section>
+      )}
     </>
   )
 }
 export function Service({ gear }) {
-  const [tab, set] = useState('풀장'),
+  const [tab, set] = useState(usePreview().photo || '풀장'),
     { settings } = useSite()
   return gear ? (
     <>

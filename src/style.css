@@ -979,36 +979,6 @@ td:nth-child(2) {
 .legend i.type3 {
   background: #c5cbd1;
 }
-.calendar {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  margin-bottom: 24px;
-  background: var(--line);
-  gap: 1px;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.calendar > b {
-  text-align: center;
-  background: var(--ice);
-  padding: 14px 3px;
-}
-.calendar > div {
-  background: white;
-  min-height: 115px;
-  padding: 10px;
-}
-.calendar strong {
-  font-size: 15px;
-  display: inline-block;
-  padding: 6px;
-}
-.today strong {
-  background: var(--teal);
-  color: white;
-  border-radius: 50%;
-}
 .event {
   display: block;
   background: var(--bg);
@@ -1520,9 +1490,6 @@ input[type='checkbox'] {
   .agenda .event {
     flex: 1 0 100%;
     font-size: 15px;
-  }
-  .calendar {
-    display: none;
   }
   .mobile {
     display: block;
