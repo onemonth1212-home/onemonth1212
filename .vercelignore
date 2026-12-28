@@ -1,0 +1,9 @@
+tmp
+참고자료
+.env*
+*.log
+*-log.txt
+.firebase
+.git
+node_modules
+dist

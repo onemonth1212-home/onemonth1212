@@ -1,0 +1,206 @@
+import React from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowUpRight } from 'lucide-react'
+import { Section, Actions, useSite, Banner, Rows, Tabs, FAQ, ContactButton } from './ui'
+import { won, aida, guide, safety, reviews } from './data'
+
+function Standards() {
+  return (
+    <Section title="AIDA 참가 조건과 수료 기준" tag="REQUIREMENTS" tone="pale">
+      <div className="matrix">
+        <table>
+          <thead>
+            <tr>
+              {['과정', '참가 조건', '숨참기', '수평 잠영', '수심'].map((n) => (
+                <th key={n}>{n}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {aida.map((row) => (
+              <tr key={row[0]}>
+                {row.map((v, i) => (
+                  <td key={i}>{v}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>
+          AIDA 1~3은 만 18세 이상이며 만 16~17세는 보호자 동의가 필요합니다. AIDA 4는 만 18세 이상입니다.
+        </li>
+        <li>AIDA 2~4는 필기시험도 있습니다. 수심과 기록은 수료에 필요한 최소 기준입니다.</li>
+        <li>PADI 프리다이버는 만 15세 이상, 마스터 프리다이버는 만 18세 이상입니다.</li>
+      </ul>
+      <a
+        className="textlink"
+        href="https://education.aidainternational.org/"
+        target="_blank"
+        rel="noreferrer"
+      >
+        AIDA 공식 교육 안내 ↗
+      </a>
+    </Section>
+  )
+}
+function Guide() {
+  return (
+    <Section title="교육 안내사항" tag="BEFORE YOUR DIVE">
+      <Rows rows={guide} />
+      <aside>
+        <h3>수업 전 안전 확인</h3>
+        <ul>
+          {safety.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      </aside>
+    </Section>
+  )
+}
+export function Courses() {
+  const { courses } = useSite(),
+    [query, set] = useSearchParams(),
+    scuba = query.get('type') === 'scuba',
+    type = scuba ? '스쿠버다이빙' : '프리다이빙'
+  const list = courses.filter((c) => c.type === type)
+  return (
+    <>
+      <Banner
+        title="다이빙 교육"
+        label="COURSES"
+        image={scuba ? 'scuba' : 'hero'}
+        desc="처음 물에 들어가는 날부터 프로 다이버가 되기까지."
+      />
+      <Section>
+        <Tabs
+          options={['프리다이빙', '스쿠버다이빙']}
+          current={type}
+          change={(v) =>
+            set(v === '스쿠버다이빙' ? { type: 'scuba' } : {}, { preventScrollReset: true })
+          }
+        />
+        <h2>{type} 교육</h2>
+        <p>
+          {scuba
+            ? 'PADI 과정으로 진행합니다. 교재비와 발급비는 PADI에 실비로 결제합니다.'
+            : 'AIDA와 PADI 중 원하는 협회로 교육받고 자격증을 발급받을 수 있습니다.'}
+        </p>
+        {!scuba && (
+          <details className="recommend" open>
+            <summary>나에게 맞는 과정 찾기</summary>
+            {list
+              .filter((c) => !['one', 'efr'].includes(c.id))
+              .map((c) => (
+                <Link to={c.id} key={c.id}>
+                  <span>{c.target}</span>
+                  <b>
+                    {c.title}
+                    {c.id === 'four' ? ' + EFR' : ''} ↗
+                  </b>
+                </Link>
+              ))}
+          </details>
+        )}
+        <h3>
+          과정과 가격 <small>VAT 포함 기준</small>
+        </h3>
+        <div className="prices">
+          {list.map((c) => (
+            <Link to={c.id} key={c.id}>
+              <div>
+                <small>
+                  {c.level}
+                  {c.depth && ' · 최대 수심 ' + c.depth}
+                </small>
+                <h3>{c.title}</h3>
+                <p>{c.desc}</p>
+              </div>
+              <div>
+                <small>1인 등록</small>
+                <b>{won(c.price)}</b>
+              </div>
+              <div>
+                <small>2인 이상, 1인당</small>
+                <b>{c.group ? won(c.group) : '별도 문의'}</b>
+              </div>
+              <ArrowUpRight />
+            </Link>
+          ))}
+        </div>
+        <p>
+          수영장 입장료와 자격증 발급비는 별도입니다.{' '}
+          {scuba && '만 15세 미만 주니어 과정과 스페셜티는 개별 문의해 주세요.'}
+        </p>
+        <Actions interest={type} />
+      </Section>
+      {!scuba && <Standards />}
+      <Guide />
+      <FAQ />
+    </>
+  )
+}
+export function Course() {
+  const { id } = useParams(),
+    { courses, instructors } = useSite(),
+    c = courses.find((c) => c.id === id),
+    efr = courses.find((c) => c.id === 'efr')
+  if (!c) return <Section title="과정을 찾을 수 없습니다" to="/courses" link="교육 과정 목록" />
+  const needEfr = ['four', 'rescue', 'master'].includes(id)
+  return (
+    <>
+      <Banner label={c.type + ' / ' + c.level} title={c.title} desc={c.desc} image={c.image} />
+      <Section
+        title="교육 상세"
+        to={'/courses' + (c.type === '스쿠버다이빙' ? '?type=scuba' : '')}
+        link="과정 목록"
+      >
+        <Rows
+          rows={[
+            ['추천 대상', c.target],
+            ['참가 조건', c.condition],
+            ['최대 수심', c.depth],
+            ['교육 순서', c.plan],
+            ['회차와 일정', c.sessions || '신청 전 강사와 회차 및 일정을 조율합니다.'],
+            [
+              '교육비 (VAT 포함)',
+              '1인 등록 ' + won(c.price) + (c.group ? ' · 2인 이상 1인당 ' + won(c.group) : ''),
+            ],
+            ['포함 비용', id === 'efr' ? '이론과 실습 교육' : '강습 및 장비 대여 (5m 풀장 슈트 제외)'],
+            ['별도 비용', id === 'efr' ? '협회 발급비 별도' : guide[3][1]],
+            ['준비물', id === 'efr' ? '온라인 이러닝 이수 확인' : '수영복, 수건, 세면도구'],
+            ['담당 강사', c.coach || instructors.map((i) => i.title).join(' · ') || '상담 후 배정'],
+            ['수업 장소', c.place || '희망 일정과 지역에 따라 상담 후 확정'],
+          ]}
+        />
+        {needEfr && efr && (
+          <aside>
+            <Link className="textlink" to="/courses/efr">
+              {id === 'four' ? '4과정 + EFR 함께 준비하기 · ' : ''}EFR 응급처치 과정 {won(efr.price)}{' '}
+              (VAT 포함) ↗
+            </Link>
+          </aside>
+        )}
+        <Actions interest={c.title} />
+      </Section>
+      {c.type === '프리다이빙' && !['efr', 'trial', 'survival'].includes(id) && <Standards />}
+      <Guide />
+      <Section title="원스 다이브 수강 후기" tone="pale">
+        <div className="grid">
+          {reviews.map(([q, a]) => (
+            <article className="box" key={q}>
+              <h3>{q}</h3>
+              <p>{a}</p>
+            </article>
+          ))}
+        </div>
+      </Section>
+      <FAQ />
+      <div className="center pad">
+        <ContactButton params={'?interest=' + encodeURIComponent(c.title)} />
+      </div>
+    </>
+  )
+}

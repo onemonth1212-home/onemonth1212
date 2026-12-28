@@ -1,0 +1,14 @@
+node_modules/
+dist/
+참고자료/
+tmp/
+.firebaserc.local
+.firebase/
+.vercel/
+*.log
+*-log.txt
+.env*
+*.pem
+*.key
+*serviceAccount*.json
+.DS_Store
