@@ -6,6 +6,16 @@
 
 Node.js 22 LTS 또는 20.19 이상에서 실행합니다.
 
+### Firebase 환경변수
+
+로컬에서는 프로젝트 루트의 `.env`를 사용합니다. 새로 복제한 경우 `.env.example`을 `.env`로 복사하고 Firebase 콘솔의 프로젝트 설정 → 내 앱 → 웹 앱 SDK 설정에서 6개 값을 채우세요. 실제 값을 담은 `.env`와 로컬 Firebase CLI 설정 `.firebaserc`는 Git에서 제외합니다.
+
+Vercel에서 프로젝트를 가져올 때 Environment Variables에 `.env`의 여섯 줄을 붙여넣으세요. 기존 프로젝트는 Settings → Environment Variables에서 Production과 필요한 Preview 환경에 같은 이름으로 등록하고 다시 배포하세요. 캘린더 서버 함수도 `VITE_FIREBASE_PROJECT_ID`를 사용합니다. 필수 변수 누락 시 빌드가 중단됩니다.
+
+`VITE_` 변수는 브라우저용 번들에 포함됩니다. 관리자 비밀번호나 서비스 계정 개인 키를 이 파일에 넣지 마세요. 데이터 접근 권한은 Firestore 규칙에서 제어합니다.
+
+### 실행 명령
+
 ```sh
 npm ci
 npm run dev
@@ -14,14 +24,14 @@ npm run build
 npm run preview
 ```
 
-[Vercel 가져오기](https://vercel.com/new) 또는 Vercel 대시보드의 Add New → Project에서 기존 GitHub 저장소 `Leeseryong88/onemonth`를 **Import**합니다. 루트 폴더에서 Vite를 선택하고 나머지는 기본값으로 배포합니다. 브랜치는 main, 빌드는 npm run build, 출력은 dist입니다. 지원하는 서버리스 함수는 api/calendar.js와 api/videos.js입니다. 정적 dist 폴더만 업로드하면 피드 API가 빠집니다. 브라우저용 Firebase 설정은 src/db.js에 있습니다. 관리자 비밀번호, 서비스 계정 키는 저장소에 넣지 않습니다.
+[Vercel 가져오기](https://vercel.com/new) 또는 Vercel 대시보드의 Add New → Project에서 기존 GitHub 저장소 `Leeseryong88/onemonth`를 **Import**합니다. 루트 폴더에서 Vite를 선택하고 나머지는 기본값으로 배포합니다. 브랜치는 main, 빌드는 npm run build, 출력은 dist입니다. 지원하는 서버리스 함수는 api/calendar.js와 api/videos.js입니다. 정적 dist 폴더만 업로드하면 피드 API가 빠집니다. Firebase 웹 앱은 src/db.js에서 환경변수를 읽습니다.
 
-배포 후 실제 도메인을 Firebase Authentication → Settings → Authorized domains에 추가하고 /admin, /courses/basic 등 주소를 직접 열어 확인합니다. 추후 Firestore 규칙 변경은 해당 프로젝트에서 `firebase deploy --only firestore:rules --project onemonth-52a81`로 적용합니다. Firebase Hosting은 사용하지 않습니다.
+배포 후 실제 도메인을 Firebase Authentication → Settings → Authorized domains에 추가하고 /admin, /courses/basic 등 주소를 직접 열어 확인합니다. 추후 Firestore 규칙 변경은 해당 프로젝트에서 `firebase deploy --only firestore:rules --project <프로젝트-ID>`로 적용합니다. Firebase Hosting은 사용하지 않습니다.
 
 ## 최초 관리자 지정
 
-1. [Firebase Authentication 사용자](https://console.firebase.google.com/project/onemonth-52a81/authentication/users)에서 이메일·비밀번호 방식으로 운영자 계정을 만들고 사용자 UID를 복사합니다.
-2. [Firestore 데이터](https://console.firebase.google.com/project/onemonth-52a81/firestore/databases/-default-/data)에서 **admins** 컬렉션을 만듭니다. 문서 ID에는 위 UID를 그대로 넣고 예를 들어 label 문자열을 운영자로 입력해 저장합니다. 이메일이 아닌 UID가 문서 ID입니다.
+1. [Firebase Authentication 사용자](https://console.firebase.google.com/)에서 이메일·비밀번호 방식으로 운영자 계정을 만들고 사용자 UID를 복사합니다.
+2. [Firestore 데이터](https://console.firebase.google.com/)에서 **admins** 컬렉션을 만듭니다. 문서 ID에는 위 UID를 그대로 넣고 예를 들어 label 문자열을 운영자로 입력해 저장합니다. 이메일이 아닌 UID가 문서 ID입니다.
 3. 사이트의 **/admin**에서 그 계정으로 로그인합니다. 관리자 권한을 해제할 때는 해당 admins 문서를 삭제합니다. 운영자는 본인 계정만 사용하세요. Firebase 로그인만 성공한 일반 계정에는 관리자 권한이 없습니다.
 
 ## 운영 방법

@@ -1,11 +1,13 @@
 import { eventsInMonth } from '../lib/calendar.js'
 import { calendarTypes } from '../src/data.js'
 export default async function handler(req, res) {
+  const projectId = process.env.VITE_FIREBASE_PROJECT_ID
+  if (!projectId) return res.status(500).json({ error: true })
   const month = new URL(req.url, 'http://localhost').searchParams.get('month')
   if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ error: true })
   try {
     const r = await fetch(
-      'https://firestore.googleapis.com/v1/projects/onemonth-52a81/databases/(default)/documents/site/public',
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/site/public`,
       { signal: AbortSignal.timeout(4500) },
     )
     if (!r.ok && r.status !== 404) throw Error()

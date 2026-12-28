@@ -11,12 +11,12 @@ import {
 } from 'firebase/firestore'
 export const emulator = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === 'yes'
 export const app = initializeApp({
-  apiKey: 'AIzaSyDSrifxgf0Be3hvskxnyjXVJDJt6tQTYSY',
-  authDomain: 'onemonth-52a81.firebaseapp.com',
-  projectId: emulator ? 'demo-ones-dive' : 'onemonth-52a81',
-  storageBucket: 'onemonth-52a81.firebasestorage.app',
-  messagingSenderId: '784313006840',
-  appId: '1:784313006840:web:de200ee14cb85c9514d90d',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: emulator ? 'demo-ones-dive' : import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 })
 export const db = getFirestore(app)
 if (emulator) connectFirestoreEmulator(db, '127.0.0.1', 8288)

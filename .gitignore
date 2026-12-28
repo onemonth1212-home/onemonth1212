@@ -3,11 +3,13 @@ dist/
 참고자료/
 tmp/
 .firebaserc.local
+.firebaserc
 .firebase/
 .vercel/
 *.log
 *-log.txt
 .env*
+!.env.example
 *.pem
 *.key
 *serviceAccount*.json
