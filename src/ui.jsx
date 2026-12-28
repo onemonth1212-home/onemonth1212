@@ -15,6 +15,17 @@ import { nav, instagram, youtube, blog, safeLink, media, initial } from './data'
 export const Context = createContext({ data: initial })
 export const usePreview = () => useContext(Context).preview || {}
 export const useSite = () => useContext(Context).data
+const isMyPageUrl = 'https://www.ismypage.com/'
+
+function IsMyPageLogo() {
+  return (
+    <strong className="ismypage-logo">
+      <img src="/ismypage-mark.svg" width="20" height="20" alt="" />
+      IsMyPage
+    </strong>
+  )
+}
+
 export function Logo() {
   return (
     <Link className="logo" to="/" aria-label="원스 다이브 홈">
@@ -59,7 +70,19 @@ export function Header() {
       }}
     >
       <div className="topbar">
-        <Logo />
+        <div className="brand-pair">
+          <Logo />
+          <X className="brand-cross" aria-hidden="true" strokeWidth={1.6} />
+          <a
+            className="partner-link"
+            href={isMyPageUrl}
+            target="_blank"
+            rel="sponsored noopener noreferrer"
+            aria-label="IsMyPage 공식 사이트 (새 탭)"
+          >
+            <IsMyPageLogo />
+          </a>
+        </div>
         <nav className={open ? 'open' : ''}>
           {nav.map(([url, label]) => (
             <NavLink key={url} to={'/' + url} onClick={() => toggle(false)}>
@@ -347,13 +370,8 @@ export function Footer() {
         <small>© ONE’S DIVE. All rights reserved.</small>
       </div>
       <div className="site-credit">
-        <a href="https://www.ismypage.com/" target="_blank" rel="sponsored noopener noreferrer">
-          이 사이트는{' '}
-          <strong>
-            <img src="/ismypage-mark.svg" width="20" height="20" alt="" />
-            IsMyPage
-          </strong>{' '}
-          제작의뢰를 통해 만들었습니다.
+        <a href={isMyPageUrl} target="_blank" rel="sponsored noopener noreferrer">
+          이 사이트는 <IsMyPageLogo /> 제작의뢰를 통해 만들었습니다.
         </a>
       </div>
     </footer>
