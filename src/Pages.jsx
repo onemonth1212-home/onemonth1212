@@ -7,28 +7,18 @@ import { Stats, Reasons, Notices } from './Home'
 import { Stories, Journal } from './Stories'
 import { today } from './dates'
 export function About() {
-  const { settings } = useSite()
+  const { settings, home } = useSite()
   return (
     <>
       <Banner label="ABOUT US" title="원스 다이브 이야기" />
       <Stats />
       <Section>
         <div className="duo">
-          <img src={media('crew')} alt="보트에 모인 원스 다이브 팀" />
+          <img src={media(home.storyImage)} alt="원스 다이브" />
           <div>
-            <h2>
-              자격증을 딴 뒤에도
-              <br />
-              함께 바다에 갈 동료
-            </h2>
-            <p>
-              여행 유튜버로 세계의 바다를 다니며 늘 아쉬웠던 것이 있습니다. 다이빙은 배우기도, 장비를
-              사기도, 투어를 찾기도 따로따로라 시작이 어렵다는 점입니다.
-            </p>
-            <p>
-              원스 다이브는 교육부터 장비, 투어, 커뮤니티까지 한곳에서 이어지도록 만들었습니다. 자격증을
-              딴 뒤에도 함께 바다에 갈 동료가 되겠습니다.
-            </p>
+            <span className="eyebrow">OUR STORY</span>
+            <h2>{home.storyTitle}</h2>
+            <p className="pre">{home.story}</p>
             <Link className="textlink" to="/instructors">
               강사 소개 ↗
             </Link>
@@ -102,23 +92,23 @@ export function Instructors() {
   )
 }
 export function Community() {
-  const { settings } = useSite()
+  const { settings, home } = useSite()
   return (
     <>
       <Banner
         title="커뮤니티"
         label="COMMUNITY"
         image="crew"
-        desc="수료 후에도 300여 명의 동료와 함께 다이빙합니다."
+        desc={'수료 후에도 ' + home.members + '여 명의 동료와 함께 다이빙합니다.'}
       />
       <Notices />
       <Section title="회원 혜택" tag="MEMBERSHIP">
         <Rows
           rows={[
-            ['정기 트레이닝', '월 1회 · 무료'],
-            ['무료 트레이닝', '월 10회 이상 · 무료'],
-            ['국내외 투어와 회원 MT', '연 10회 이상 · 일정별 비용 안내'],
-            ['커뮤니티', '300여 명 활동'],
+            ['정기 트레이닝', '월 ' + home.regular + '회 · 무료'],
+            ['무료 트레이닝', '월 ' + home.training + '회 이상 · 무료'],
+            ['국내외 투어와 회원 MT', '연 ' + home.trips + '회 이상 · 일정별 비용 안내'],
+            ['커뮤니티', home.members + '여 명 활동'],
           ]}
         />
         <p>{settings.membership}</p>

@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, CalendarDays, ArrowRight } from 'lucide-react'
 import { Banner, useSite, Section, ContactButton } from './ui'
-import { calendarTypes, safeLink } from './data'
-import { monthOf, daysFor, today, byTime, korea } from './dates'
+import { calendarTypes, safeLink, media } from './data'
+import { monthOf, daysFor, today, byTime, korea, localSchedule } from './dates'
 function Event({ e }) {
   const { settings } = useSite(),
     type = calendarTypes.indexOf(e.type),
@@ -13,6 +13,12 @@ function Event({ e }) {
       <b>{e.time}</b> {e.title}
     </>
   )
+  if (e.tourId)
+    return (
+      <Link className={cls} to={'/tours/' + e.tourId}>
+        {inner}
+      </Link>
+    )
   if (type === 3) return <span className={cls}>{inner}</span>
   if (type === 1 && safeLink(settings.kakao))
     return (
@@ -30,9 +36,10 @@ function Event({ e }) {
   )
 }
 export function Calendar({ compact = false }) {
-  const { events, settings } = useSite(),
+  const { events, tours, settings } = useSite(),
     [offset, move] = useState(0),
     [types, filter] = useState(calendarTypes)
+  const mediaCalendar = media(useSite().covers.calendar)
   const month = monthOf(offset),
     days = daysFor(month),
     [result, update] = useState({})
@@ -52,7 +59,7 @@ export function Calendar({ compact = false }) {
       })
     return () => c.abort()
   }, [month, source])
-  let list = [...events, ...(result.events || [])]
+  let list = [...localSchedule(events, tours, month), ...(result.events || [])]
     .filter((e) => e.date.startsWith(month) && types.includes(e.type))
     .sort(byTime)
   if (compact)
@@ -129,6 +136,7 @@ export function Calendar({ compact = false }) {
         </div>
       ) : (
         <div className="empty">
+          <img src={mediaCalendar} alt="" loading="lazy" />
           <CalendarDays />
           <div>
             <h3>
@@ -136,7 +144,7 @@ export function Calendar({ compact = false }) {
                 ? '일정을 불러오는 중입니다.'
                 : !types.length
                   ? '일정 종류를 선택해 주세요.'
-                  : '표시할 일정이 없습니다.'}
+                  : '이번 달 공개 일정이 없습니다.'}
             </h3>
             <p>원하시는 날짜를 남겨주시면 수업 가능 여부를 안내해 드립니다.</p>
           </div>

@@ -2,7 +2,7 @@ import React from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Section, Actions, useSite, Banner, Rows, Tabs, FAQ, ContactButton } from './ui'
-import { won, aida, guide, safety, reviews } from './data'
+import { won, aida, guide, safety, media } from './data'
 
 function Standards() {
   return (
@@ -110,7 +110,8 @@ export function Courses() {
         <div className="prices">
           {list.map((c) => (
             <Link to={c.id} key={c.id}>
-              <div>
+              <img src={media(c.image)} loading="lazy" alt="" />
+              <div className="course-info">
                 <small>
                   {c.level}
                   {c.depth && ' · 최대 수심 ' + c.depth}
@@ -144,7 +145,7 @@ export function Courses() {
 }
 export function Course() {
   const { id } = useParams(),
-    { courses, instructors } = useSite(),
+    { courses, instructors, testimonials } = useSite(),
     c = courses.find((c) => c.id === id),
     efr = courses.find((c) => c.id === 'efr')
   if (!c) return <Section title="과정을 찾을 수 없습니다" to="/courses" link="교육 과정 목록" />
@@ -187,16 +188,18 @@ export function Course() {
       </Section>
       {c.type === '프리다이빙' && !['efr', 'trial', 'survival'].includes(id) && <Standards />}
       <Guide />
-      <Section title="원스 다이브 수강 후기" tone="pale">
-        <div className="grid">
-          {reviews.map(([q, a]) => (
-            <article className="box" key={q}>
-              <h3>{q}</h3>
-              <p>{a}</p>
-            </article>
-          ))}
-        </div>
-      </Section>
+      {testimonials.length > 0 && (
+        <Section title="원스 다이브 수강 후기" tone="pale">
+          <div className="grid">
+            {testimonials.map(({ title: q, desc: a }) => (
+              <article className="box" key={q}>
+                <h3>{q}</h3>
+                <p>{a}</p>
+              </article>
+            ))}
+          </div>
+        </Section>
+      )}
       <FAQ />
       <div className="center pad">
         <ContactButton params={'?interest=' + encodeURIComponent(c.title)} />

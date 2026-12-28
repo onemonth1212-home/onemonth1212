@@ -333,4 +333,11 @@ export const faqs = [
 ]
 export const won = (n) => Number(n).toLocaleString('ko-KR') + '원'
 export const safeLink = (s) => (/^https:\/\/[^\s]+$/i.test(s || '') ? s : '')
-export const media = (s) => safeLink(s) || '/media/' + (/^[a-z]+$/.test(s) ? s : 'hero') + '.webp'
+export const media = (s) =>
+  (import.meta.env?.DEV &&
+  import.meta.env.VITE_USE_EMULATOR === 'yes' &&
+  /^http:\/\/127\.0\.0\.1:9399\//.test(s)
+    ? s
+    : '') ||
+  safeLink(s) ||
+  '/media/' + (typeof s === 'string' && /^[a-z]+$/.test(s) ? s : 'hero') + '.webp'

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowUpRight, Play, ExternalLink } from 'lucide-react'
+import { ArrowUpRight, Play, ExternalLink, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Banner, Section, Rows, Tabs, Dialog, useSite, Actions, ContactButton } from './ui'
-import { statusList, cancel, media, reviews, safeLink, youtube, blog } from './data'
+import { statusList, cancel, media, safeLink, youtube, blog } from './data'
 
 function quota(t) {
   const known = Number(t.capacity) > 0 && String(t.booked ?? '') !== ''
@@ -38,9 +38,17 @@ export function TourGrid({ tours }) {
               <ArrowUpRight />
             </h3>
             <p>{t.desc}</p>
-            {t.date && <p>{t.date}</p>}
+            {t.date && (
+              <p className="trip-date">
+                <CalendarDays size={16} />
+                {t.date}
+              </p>
+            )}
             {quota(t) && <p>{quota(t)}</p>}
-            {t.cost && <b>{t.cost}</b>}
+            {Number(t.capacity) > 0 && String(t.booked ?? '') !== '' && (
+              <progress value={+t.booked} max={+t.capacity} aria-label="투어 예약 인원" />
+            )}
+            {t.cost && <b className="trip-price">{t.cost}</b>}
           </div>
         </Link>
       ))}
@@ -88,7 +96,7 @@ export function Tour() {
     <>
       <Banner label={t.status} title={t.title} image={t.image} desc={t.desc} />
       <Section title={past ? '여행 기록' : '투어 안내'} to="/tours" link="투어 목록">
-        {past && !t.plan ? (
+        {past && !t.plan && !t.date && !t.cost && !t.condition && !t.includes && !t.stay ? (
           <p>{t.desc} · 원스 다이브와 함께 다녀온 바다입니다.</p>
         ) : (
           <>
@@ -126,44 +134,56 @@ export function Tour() {
           <Actions interest={t.title + ' 투어 문의'} />
         )}
       </Section>
-      <Section title="바다 사진" tone="pale">
-        <Gallery group="바다" />
-      </Section>
+      {t.gallery?.length > 0 && (
+        <Section title="투어 사진" tone="pale">
+          <Gallery items={t.gallery.map((image, i) => ({ image, title: t.title + ' ' + (i + 1) }))} />
+        </Section>
+      )}
     </>
   )
 }
-export function Gallery({ group }) {
+export function Gallery({ group, items }) {
   const { photos } = useSite(),
-    [selected, set] = useState(null)
-  const list = [
-    ...photos.filter((p) => p.group === group),
-    ...(group === '바다'
-      ? [
-          ['crew', '보트에서 만난 다이빙 동료들'],
-          ['ray', '만타와 함께한 바다'],
-          ['circle', '수면 아래 원스 다이브'],
-        ]
-      : [
-          ['deep', '딥풀 실습'],
-          ['buddies', '풀장에 모인 버디들'],
-          ['pool', '풀장 교육 이미지'],
-        ]
-    ).map(([image, title]) => ({ image, title })),
-  ]
-  return (
+    [index, set] = useState(-1)
+  const list = items || photos.filter((p) => p.group === group)
+  const selected = list[index]
+  const go = (n) => set((index + n + list.length) % list.length)
+  useEffect(() => {
+    if (!selected) return
+    function keys(e) {
+      if (e.key === 'ArrowLeft') go(-1)
+      if (e.key === 'ArrowRight') go(1)
+    }
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  }, [index, list.length, selected])
+  return list.length ? (
     <div className="grid gallery">
-      {list.map((p) => (
-        <button className="photo" key={p.id || p.image} onClick={() => set(p)}>
+      {list.map((p, i) => (
+        <button className="photo" key={p.id || i} onClick={() => set(i)}>
           <img src={media(p.image)} loading="lazy" alt={p.title} />
+          <span>{p.title}</span>
         </button>
       ))}
       {selected && (
-        <Dialog close={() => set(null)}>
-          <img className="zoom" src={media(selected.image)} alt="" />
-          <p>{selected.title}</p>
+        <Dialog close={() => set(-1)}>
+          <img className="zoom" src={media(selected.image)} alt={selected.title} />
+          <div className="flex">
+            <button onClick={() => go(-1)} aria-label="이전 사진">
+              <ChevronLeft />
+            </button>
+            <p>
+              {selected.title} · {index + 1} / {list.length}
+            </p>
+            <button onClick={() => go(1)} aria-label="다음 사진">
+              <ChevronRight />
+            </button>
+          </div>
         </Dialog>
       )}
     </div>
+  ) : (
+    <p>아직 등록된 사진이 없습니다.</p>
   )
 }
 const videos = [
@@ -204,14 +224,16 @@ function Videos() {
   )
 }
 export function Journal() {
+  const { testimonials } = useSite()
   const [tab, set] = useState('수강생 후기')
   return (
     <Section tone="pale" title="후기와 사진" tag="DIVE LOG">
       <Tabs options={['수강생 후기', '투어 사진', '유튜브']} current={tab} change={set} />
       {tab === '수강생 후기' ? (
-        <div className="grid">
-          {reviews.map(([q, a, img]) => (
-            <article key={q} className="card">
+        <div className="grid quotes">
+          {!testimonials.length && <p>아직 등록된 후기가 없습니다.</p>}
+          {testimonials.map(({ title: q, desc: a, image: img, id }) => (
+            <article key={id} className="card">
               <div className="photo">
                 <img loading="lazy" src={media(img)} alt="" />
               </div>
@@ -242,7 +264,7 @@ const posts = [
     '교육 정보',
     '자격증 따고 나서 뭐 하지?',
     '첫 자격을 취득한 다음, 어떤 훈련과 경험을 쌓으면 좋을지 소개합니다.',
-    'pool',
+    'lesson',
     '224520929996',
   ],
   [

@@ -5,55 +5,27 @@ import {
   ArrowUpRight,
   ArrowLeft,
   ChevronDown,
+  Plus,
+  Minus,
   UsersRound,
-  CalendarDays,
   Plane,
-  ShieldCheck,
-  UserRoundCheck,
-  Camera,
-  HeartHandshake,
   Waves,
   CalendarCheck2,
-  Glasses,
 } from 'lucide-react'
-import { media, reasons, won } from './data'
+import { targetPage } from './content'
+import { media, won } from './data'
 import { Section, ContactButton, CTA, useSite } from './ui'
 import { TourGrid, Journal } from './Stories'
 import { Calendar } from './Schedule'
 
-const slides = [
-  [
-    'hero',
-    'FREEDIVING & SCUBA',
-    '안전하게 배우고,',
-    '함께 바다로',
-    '체계적인 커리큘럼을 바탕으로 안전하고 책임감 있는 교육 서비스를 제공합니다.',
-    '교육 과정 보기',
-    '/courses',
-  ],
-  [
-    'manta',
-    'DIVING TOUR',
-    '새로운 바다를,',
-    '함께 만나요',
-    '시밀란의 리브어보드부터 이시가키의 만타까지, 원먼스와 떠나는 다이빙 여행.',
-    '투어 둘러보기',
-    '/tours',
-  ],
-  [
-    'scuba',
-    'PADI SCUBA DIVING',
-    '첫 호흡부터,',
-    '더 깊은 바다까지',
-    '오픈 워터부터 다이브마스터까지, 단계별로 배우는 PADI 스쿠버다이빙.',
-    '스쿠버 교육 보기',
-    '/courses?type=scuba',
-  ],
-]
 function Hero() {
   const [index, set] = useState(0),
     touch = useRef(0)
-  const [image, tag, first, last, desc, btn, url] = slides[index]
+  const { slides } = useSite()
+  const active = Math.min(index, slides.length - 1)
+  if (!slides.length) return null
+  const { image, tag, title: first, second: last, desc, button: btn, link } = slides[active]
+  const url = targetPage(link)
   const slide = (n) => set((i) => (i + n + slides.length) % slides.length)
   return (
     <section
@@ -65,7 +37,7 @@ function Hero() {
       }}
     >
       <img
-        className={'heroimg slide' + index}
+        className={'heroimg slide' + active + (image === 'shoal' ? ' shoal' : '')}
         key={image}
         src={media(image)}
         alt=""
@@ -73,11 +45,27 @@ function Hero() {
       />
       <div className="herowrap">
         <div className="herocopy" key={tag} aria-live="polite">
-          <div className="hero-tag">{tag}</div>
-          <h1>
+          <div className="hero-tag">
+            <svg
+              viewBox="0 0 50 16"
+              width="46"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <path d="M1 5Q7 0 13 5T25 5T37 5T49 5 M1 11Q7 6 13 11T25 11T37 11T49 11" />
+            </svg>
+            {tag}
+          </div>
+          <h1 className={Math.max(first.length, last?.length || 0) > 10 ? 'long-title' : ''}>
             {first}
-            <br />
-            {last}
+            {last && (
+              <>
+                <br />
+                <strong>{last}</strong>
+              </>
+            )}
           </h1>
           <p>{desc}</p>
           <div className="actions">
@@ -88,19 +76,35 @@ function Hero() {
             <ContactButton className="btn glass" />
           </div>
         </div>
-        <div className="controls">
-          <button onClick={() => slide(-1)} aria-label="이전 슬라이드">
-            <ArrowLeft />
-          </button>
-          <button onClick={() => slide(1)} aria-label="다음 슬라이드">
-            <ArrowRight />
-          </button>
-          <b>0{index + 1}</b>
-          <div className="track">
-            <span style={{ width: ((index + 1) * 100) / slides.length + '%' }} />
+        {slides.length > 1 && (
+          <div className="controls">
+            <b>{String(active + 1).padStart(2, '0')}</b>
+            <div className="track">
+              <span style={{ width: ((active + 1) * 100) / slides.length + '%' }} />
+            </div>
+            <span>{String(slides.length).padStart(2, '0')}</span>
+            <button onClick={() => slide(-1)} aria-label="이전 슬라이드">
+              <ArrowLeft />
+            </button>
+            <button onClick={() => slide(1)} aria-label="다음 슬라이드">
+              <ArrowRight />
+            </button>
           </div>
-          <span>03</span>
-        </div>
+        )}
+        {slides.length > 1 && (
+          <div className="slide-preview">
+            {slides.map((s, i) => (
+              <button
+                key={s.id}
+                aria-label={s.title + ' 슬라이드'}
+                aria-pressed={active === i}
+                onClick={() => set(i)}
+              >
+                <img src={media(s.image)} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <a className="scroll" href="#numbers">
         SCROLL
@@ -110,14 +114,15 @@ function Hero() {
   )
 }
 export function Stats() {
+  const { home } = useSite()
   return (
     <section className="stats" id="numbers" aria-label="숫자로 보는 원스 다이브">
       <div className="wrap">
         {[
-          [UsersRound, '함께하는 회원', '', '300', '여 명'],
-          [Waves, '무료 트레이닝', '월', '10', '회 이상'],
-          [CalendarCheck2, '정기 트레이닝', '월', '1', '회'],
-          [Plane, '국내외 투어와 MT', '연', '10', '회 이상'],
+          [UsersRound, '함께하는 회원', '', home.members, '여 명'],
+          [Waves, '무료 트레이닝', '월', home.training, '회 이상'],
+          [CalendarCheck2, '정기 트레이닝', '월', home.regular, '회'],
+          [Plane, '국내외 투어와 MT', '연', home.trips, '회 이상'],
         ].map(([Icon, name, pre, num, unit]) => (
           <div className="stat" key={name}>
             <Icon />
@@ -135,19 +140,34 @@ export function Stats() {
   )
 }
 export function Reasons() {
+  const { home, highlights } = useSite(),
+    [active, set] = useState(0)
+  if (!highlights.length) return null
   return (
-    <Section title="원스 다이브를 고르는 이유" tag="WHY ONE’S DIVE">
-      <div className="reasons">
-        {reasons.map(([title, desc], i) => {
-          const Icon = [ShieldCheck, UserRoundCheck, Glasses, HeartHandshake, Camera][i]
-          return (
-            <article key={title}>
-              <Icon />
-              <h3>{title}</h3>
-              <p>{desc}</p>
-            </article>
-          )
-        })}
+    <Section tone="reasons-section">
+      <div className="why">
+        <div className="why-picture">
+          <img src={media(home.reasonImage)} loading="lazy" alt="원스 다이브의 프리다이빙 교육" />
+        </div>
+        <div>
+          <span className="eyebrow">WHY ONE’S DIVE</span>
+          <h2>원스 다이브를 고르는 이유</h2>
+          <div className="reason-list">
+            {highlights.map(({ id, title, desc }, i) => {
+              const open = active === i
+              return (
+                <div key={id}>
+                  <button aria-expanded={open} onClick={() => set(open ? -1 : i)}>
+                    <small>{String(i + 1).padStart(2, '0')}</small>
+                    {title}
+                    {open ? <Minus /> : <Plus />}
+                  </button>
+                  {open && <p>{desc}</p>}
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
     </Section>
   )
@@ -188,7 +208,7 @@ export function Notices() {
   ) : null
 }
 export default function Home() {
-  const { courses, tours } = useSite()
+  const { courses, tours, services } = useSite()
   const available = tours.filter((t) => t.status === '모집 중')
   const featured = available.length
     ? available
@@ -198,35 +218,35 @@ export default function Home() {
       <Hero />
       <Stats />
       <Reasons />
-      <Section tag="SERVICES" title="원스 다이브와 함께하기" tone="pale">
-        <div className="grid four">
-          {[
-            ['다이빙 교육', 'courses', 'pool'],
-            ['다이빙 투어', 'tours', 'boat'],
-            ['촬영·편집', 'photo', 'camera'],
-            ['장비 큐레이션', 'gear', 'gear'],
-          ].map(([title, url, img]) => (
-            <Link key={title} to={'/' + url} className="tile">
-              <img src={media(img)} loading="lazy" alt="" />
-              <h3>
-                {title}
-                <ArrowUpRight />
-              </h3>
-            </Link>
-          ))}
-        </div>
-      </Section>
-      <Section tag="POPULAR COURSES" title="인기 교육 과정" to="/courses" link="교육 과정 전체 보기">
-        <div className="grid">
-          {courses
-            .filter((c) => c.popular)
-            .slice(0, 3)
-            .map((c) => (
-              <CourseCard key={c.id} c={c} />
+      {services.length > 0 && (
+        <Section tag="SERVICES" title="원스 다이브와 함께하기" tone="pale services">
+          <div className="grid four">
+            {services.map(({ title, link, image, tag, id }) => (
+              <Link key={id} to={targetPage(link)} className="tile">
+                <img src={media(image)} loading="lazy" alt="" />
+                <span>{tag}</span>
+                <h3>
+                  {title}
+                  <ArrowUpRight />
+                </h3>
+              </Link>
             ))}
-        </div>
-      </Section>
-      <Section tone="pale" tag="CALENDAR" title="이번 달 일정" link="캘린더 보기" to="/calendar">
+          </div>
+        </Section>
+      )}
+      {courses.some((c) => c.popular) && (
+        <Section tag="POPULAR COURSES" title="인기 교육 과정" to="/courses" link="교육 과정 전체 보기">
+          <div className="grid">
+            {courses
+              .filter((c) => c.popular)
+              .slice(0, 3)
+              .map((c) => (
+                <CourseCard key={c.id} c={c} />
+              ))}
+          </div>
+        </Section>
+      )}
+      <Section tone="pale monthly" tag="CALENDAR" title="이번 달 일정" link="캘린더 보기" to="/calendar">
         <Calendar compact />
       </Section>
       {featured.length > 0 && (

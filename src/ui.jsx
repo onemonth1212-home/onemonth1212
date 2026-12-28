@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Menu, X, ArrowUpRight, ArrowRight, Plus, Instagram, Youtube, Send } from 'lucide-react'
-import { nav, instagram, youtube, blog, safeLink, media, faqs, initial } from './data'
+import { nav, instagram, youtube, blog, safeLink, media, initial } from './data'
 export const Context = createContext({ data: initial })
 export const useSite = () => useContext(Context).data
 export function Logo() {
@@ -106,7 +106,7 @@ export function Dialog({ close, children }) {
       }}
     >
       <div className="dialog-in">
-        <button className="close" onClick={close} aria-label="닫기">
+        <button type="button" className="close" onClick={close} aria-label="닫기">
           <X />
         </button>
         {children}
@@ -166,11 +166,15 @@ export function ContactButton({
   )
 }
 export function Banner({ label, title, desc, image = 'hero' }) {
+  const { covers } = useSite()
+  const path = useLocation().pathname
+  const cover = path.split('/').filter(Boolean).length === 1 ? covers[path.slice(1)] : null
   return (
     <div
       className="banner"
       style={{
-        backgroundImage: 'linear-gradient(90deg,#041b34ee,#05254155),url("' + media(image) + '")',
+        backgroundImage:
+          'linear-gradient(90deg,#041b34ee,#05254155),url("' + media(cover || image) + '")',
       }}
     >
       <div className="wrap">
@@ -231,17 +235,19 @@ export function Rows({ rows }) {
   )
 }
 export function FAQ() {
+  const { questions } = useSite()
+  if (!questions.length) return null
   return (
     <Section tag="FAQ" title="자주 묻는 질문">
-      {faqs.map(([q, a], i) => (
-        <details key={q}>
+      {questions.map(({ title: q, desc: a, id }) => (
+        <details key={id}>
           <summary>
             {q}
             <Plus size={20} />
           </summary>
           <p>
             {a}{' '}
-            {i === 9 && (
+            {id === 'q9' && (
               <a
                 className="textlink"
                 href="https://dan.org/health-medicine/health-resources/diseases-conditions/flying-after-diving/"
@@ -258,11 +264,17 @@ export function FAQ() {
   )
 }
 export function CTA() {
+  const { home } = useSite()
   return (
-    <section className="cta">
+    <section
+      className="cta"
+      style={{
+        backgroundImage: 'linear-gradient(#05233a85,#02182cbd),url("' + media(home.footerImage) + '")',
+      }}
+    >
       <div className="wrap">
-        <h2>수영이 서툴러도 괜찮습니다.</h2>
-        <p>지금 상태에 맞는 과정부터 알려드릴게요.</p>
+        <h2>{home.footerTitle}</h2>
+        <p>{home.footerDesc}</p>
         <ContactButton className="btn white" />
       </div>
     </section>

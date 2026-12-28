@@ -1,0 +1,21 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function admin() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+    match /site-media/{file} {
+      allow get: if true;
+      allow list, delete: if admin();
+      allow create: if admin()
+        && file.matches('[a-f0-9-]{36}[.](webp|jpg)')
+        && request.resource.size > 0 && request.resource.size <= 3 * 1024 * 1024
+        && request.resource.contentType in ['image/webp','image/jpeg'];
+    }
+    match /site-media/{path=**} {
+      allow list: if admin();
+    }
+  }
+}

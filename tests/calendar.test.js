@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { daysFor, monthOf, byTime } from '../src/dates.js'
+import { daysFor, monthOf, byTime, localSchedule } from '../src/dates.js'
+import { entries, validateEntry, prepareEntry } from '../src/management.js'
+import { siteData } from '../src/content.js'
 import { eventsInMonth } from '../lib/calendar.js'
 const calendar = (detail) =>
   'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:abcd\r\nSUMMARY:수업 가능\r\nDESCRIPTION:do not show this\r\n' +
@@ -36,4 +38,49 @@ test('multi-day all-day events end on the last included day', () => {
     ['2027-01-01', '2027-01-02'],
   )
   assert.equal(entries[0].time, '')
+})
+test('weekly sessions and trips cross the year boundary without duplicating the last day', () => {
+  const series = entries('events', {
+    id: 'first',
+    date: '2026-12-25',
+    endDate: '2026-12-26',
+    repeat: 3,
+    from: '14:00',
+    until: '17:00',
+    type: '수업 가능',
+  })
+  assert.equal(series.length, 3)
+  assert.equal(new Set(series.map((x) => x.id)).size, 3)
+  const trip = entries('tours', {
+    id: 'sea',
+    startDate: '2026-12-30',
+    endDate: '2027-01-02',
+    title: '바다',
+    status: '모집 중',
+    cost: '350000',
+  })[0]
+  assert.equal(trip.cost, '350,000원')
+  assert.equal(trip.date, '2026.12.30 – 2027.01.02')
+  const dates = localSchedule(series, [trip], '2027-01')
+  assert.equal(dates.length, 6)
+  assert.equal(dates.filter((x) => x.tourId === 'sea').length, 2)
+  assert.equal(localSchedule([], [{ ...trip, calendar: false }], '2027-01').length, 0)
+  assert.equal(prepareEntry('events', series[1]).until, '17:00')
+})
+test('editor rejects invalid ranges, capacity overflow and missing images', () => {
+  assert.ok(validateEntry('events', { from: '11:00', until: '10:00' }))
+  assert.ok(validateEntry('tours', { image: 'boat', capacity: '8', booked: '9' }))
+  assert.ok(validateEntry('photos', { batch: [] }, true))
+  assert.equal(entries('photos', { batch: ['boat', 'cove'], group: '바다' }, true).length, 2)
+})
+test('initial photo refresh preserves uploaded photos and user edits, including subsequent deletions', () => {
+  const data = siteData({
+    tours: [{ id: 'green', image: 'https://example.com/user.jpg' }],
+    events: [{ date: '2026-12-25' }],
+    settings: { phone: 'custom' },
+  })
+  assert.equal(data.tours[0].image, 'https://example.com/user.jpg')
+  assert.equal(data.settings.phone, 'custom')
+  assert.equal(data.events.length, 1)
+  assert.deepEqual(siteData({ ...data, photos: [] }).photos, [])
 })

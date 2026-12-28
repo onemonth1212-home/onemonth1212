@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
-import { initial, nav } from './data'
+import { nav } from './data'
+import { siteData } from './content'
+import './design.css'
 import { Header, Footer, Context, ContactButton, Section } from './ui'
 import Home from './Home'
 import { Course, Courses } from './Courses'
@@ -12,7 +14,7 @@ import { About, Instructors, Contact, Community, Policy } from './Pages'
 import Schedule from './Schedule'
 const Admin = lazy(() => import('./Admin'))
 function App() {
-  const [data, set] = useState(initial),
+  const [data, set] = useState(siteData),
     [ready, load] = useState(false)
   const { pathname, search, hash } = useLocation()
   useEffect(() => {
@@ -21,7 +23,7 @@ function App() {
       .then(({ listen }) => {
         unsubscribe = listen(
           (value) => {
-            set({ ...initial, ...value, settings: { ...initial.settings, ...value.settings } })
+            set(siteData(value))
             load(true)
           },
           () => load(false),
@@ -73,8 +75,12 @@ function App() {
           </Routes>
         </Suspense>
       </main>
-      <Footer />
-      <ContactButton floating />
+      {pathname !== '/admin' && (
+        <>
+          <Footer />
+          <ContactButton floating />
+        </>
+      )}
     </Context.Provider>
   )
 }
