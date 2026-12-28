@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Instagram, ArrowUpRight, CheckCircle2 } from 'lucide-react'
+import { NotebookPen, Instagram, ArrowUpRight, CheckCircle2 } from 'lucide-react'
 import { media, instagram, cancel, safeLink } from './data'
 import { Section, Banner, ContactButton, Actions, FAQ, Rows, useSite, Business, Social, CTA } from './ui'
 import { Stats, Reasons, Notices } from './Home'
@@ -97,6 +97,16 @@ export function Community() {
   return (
     <>
       <Banner title={c.title} label="COMMUNITY" image="crew" desc={communityText(c.desc, home)} />
+      <div className="wrap training-invite">
+        <NotebookPen size={26} />
+        <div>
+          <strong>훈련일지</strong>
+          <p>훈련 내용과 질문을 비공개로 남기고 강사의 답글을 확인하세요.</p>
+        </div>
+        <Link className="btn primary" to="/training">
+          훈련일지 작성 <ArrowUpRight size={17} />
+        </Link>
+      </div>
       {c.showNotices && <Notices title={c.noticesTitle} />}
       <Section id="benefits" title={c.benefitTitle} tag="MEMBERSHIP">
         {c.benefits.length > 0 && (
@@ -290,12 +300,16 @@ export function Policy({ privacy }) {
                     '원먼스 다이빙&투어는 문의 응대와 일정 조율을 위해 이름, 연락처, 관심 과정, 인원, 수영 가능 여부, 동의 내역을 수집합니다. 희망 날짜 및 강사는 선택 항목입니다.',
                   ],
                   [
-                    '보유 및 파기',
+                    '상담 기록 보유 및 파기',
                     '상담 종료 후 30일 이내 전자 기록을 삭제합니다. 동의 거부 시 양식 접수는 제한되며 인스타그램을 이용할 수 있습니다.',
                   ],
                   [
+                    '훈련일지',
+                    '이름, 훈련 날짜, 훈련 내용·질문, 작성 시각과 답글을 훈련 이력 관리 및 답변을 위해 보관합니다. 비밀번호는 확인용 해시로 저장합니다. 관리자는 이력을 엑셀로 내려받을 수 있습니다. 관리자 삭제 또는 본인 확인을 거친 삭제 요청 처리 시까지 보관하며, 삭제 요청은 아래 연락처로 보내주세요.',
+                  ],
+                  [
                     '처리 및 보호',
-                    'Google Firebase를 이용해 상담 정보를 저장합니다. 관리자 권한으로 접근을 제한하며, 법령에 따른 경우 외에 동의 없이 제3자에게 제공하지 않습니다. 외부 링크를 열면 해당 서비스의 정책이 적용됩니다.',
+                    'Google Firebase를 이용해 상담 정보와 훈련일지를 저장합니다. 관리자와 일지 조회 정보를 확인한 작성자만 해당 기록을 볼 수 있으며, 법령에 따른 경우 외에 동의 없이 제3자에게 제공하지 않습니다. 외부 링크를 열면 해당 서비스의 정책이 적용됩니다.',
                   ],
                   [
                     '권리와 문의',

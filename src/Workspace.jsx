@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from 'lucide-react'
+import TrainingDesk from './TrainingDesk'
 import PageMap, { PageNav, pageLabel } from './PageMap'
 import { Locations } from './Preview'
 import { Dialog, Context } from './ui'
@@ -52,7 +53,7 @@ export default function Workspace({ Panel, logout }) {
   const modal = tab === 'events' && !!item
   const editTab = item?.tab || tab
   const single = singleTabs.includes(tab)
-  const items = single || tab === 'inbox' || tab === 'map' ? [] : data[tab]
+  const items = single || tab === 'training' || tab === 'inbox' || tab === 'map' ? [] : data[tab]
   const reorder = tab !== 'events' && !q
   const list = items.filter((i) =>
     (i.title + ' ' + info(i, tab)).toLowerCase().includes(q.trim().toLowerCase()),
@@ -98,6 +99,10 @@ export default function Workspace({ Panel, logout }) {
     setTarget('')
     setArea('')
     setPage(name)
+    if (name === 'training') {
+      select('training')
+      return
+    }
     if (name === 'inbox') {
       select('inbox')
       return
@@ -117,7 +122,7 @@ export default function Workspace({ Panel, logout }) {
   function open(key, record, field = '', title = '') {
     if (busy || !discard()) return
     reset()
-    if (key === 'inbox') setPage('inbox')
+    if (key === 'inbox' || key === 'training') setPage(key)
     setTarget(field)
     setArea(title)
     select(key)
@@ -149,7 +154,7 @@ export default function Workspace({ Panel, logout }) {
       edit(null)
       if (single) {
         if (page === 'settings') setPage('home')
-        select('map')
+        select(page === 'training' ? 'training' : 'map')
       }
     }
   }
@@ -181,7 +186,7 @@ export default function Workspace({ Panel, logout }) {
           pick(values[0].date)
       } else reset()
       edit(null)
-      if (single && page !== 'settings') select('map')
+      if (single && page !== 'settings') select(page === 'training' ? 'training' : 'map')
       notify(remove ? '삭제했습니다.' : '저장했습니다.')
     } finally {
       lock(false)
@@ -249,13 +254,17 @@ export default function Workspace({ Panel, logout }) {
           <PageNav page={page} ready={ready} disabled={busy} onSelect={goPage} />
         </aside>
         <div className="content-panel">
-          {!calendarPage && page !== 'inbox' && page !== 'settings' && tab !== 'map' && (
-            <div className="page-path">
-              <button onClick={() => goPage(page, true)}>{pageLabel(page)} 페이지</button>
-              <ChevronRight size={14} />
-              <b>{area || tabs[tab]}</b>
-            </div>
-          )}
+          {!calendarPage &&
+            page !== 'training' &&
+            page !== 'inbox' &&
+            page !== 'settings' &&
+            tab !== 'map' && (
+              <div className="page-path">
+                <button onClick={() => goPage(page, true)}>{pageLabel(page)} 페이지</button>
+                <ChevronRight size={14} />
+                <b>{area || tabs[tab]}</b>
+              </div>
+            )}
           {msg && (
             <div className="notice" role="status">
               <CheckCircle2 size={17} />
@@ -273,7 +282,9 @@ export default function Workspace({ Panel, logout }) {
               </div>
             </Dialog>
           )}
-          {tab === 'inbox' ? (
+          {tab === 'training' ? (
+            <TrainingDesk editBanner={() => open('covers', null, 'training', '훈련일지 배너')} />
+          ) : tab === 'inbox' ? (
             <Panel />
           ) : !ready ? (
             <p>공개 정보를 불러오는 중입니다.</p>

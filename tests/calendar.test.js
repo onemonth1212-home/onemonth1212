@@ -145,3 +145,10 @@ test('community links to existing banner and membership data, preserves edits an
   assert.ok(validateEntry('videos', { url: 'https://example.com/watch?v=tcLUvNjjYyM' }))
   assert.ok(validateEntry('posts', { url: 'javascript:alert(1)', image: 'hero' }))
 })
+test('training cover stays a photo when saved independently from the training count', () => {
+  const data = siteData({ covers: { courses: 'hero' } })
+  assert.equal(data.covers.training, 'glide')
+  const covers = entries('covers', { ...data.covers, training: 'https://example.org/portrait.jpg' })
+  assert.equal(covers[0].training, 'https://example.org/portrait.jpg')
+  assert.equal(entries('home', { training: '10' })[0].training, 10)
+})

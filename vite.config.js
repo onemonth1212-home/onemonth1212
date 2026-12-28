@@ -42,7 +42,16 @@ function api(server) {
   })
 }
 export default defineConfig({
-  optimizeDeps: { include: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'] },
+  optimizeDeps: {
+    include: [
+      'firebase/app',
+      'firebase/auth',
+      'firebase/firestore',
+      'firebase/storage',
+      'firebase/functions',
+      'write-excel-file/browser',
+    ],
+  },
   plugins: [
     react(),
     {

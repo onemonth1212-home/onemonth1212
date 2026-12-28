@@ -1,6 +1,16 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Menu, X, ArrowUpRight, ArrowRight, Plus, Instagram, Youtube, Send } from 'lucide-react'
+import {
+  NotebookPen,
+  Menu,
+  X,
+  ArrowUpRight,
+  ArrowRight,
+  Plus,
+  Instagram,
+  Youtube,
+  Send,
+} from 'lucide-react'
 import { nav, instagram, youtube, blog, safeLink, media, initial } from './data'
 export const Context = createContext({ data: initial })
 export const usePreview = () => useContext(Context).preview || {}
@@ -56,7 +66,19 @@ export function Header() {
               {label}
             </NavLink>
           ))}
+          <NavLink className="journal-mobile" to="/training" onClick={() => toggle(false)}>
+            훈련일지 작성
+          </NavLink>
         </nav>
+        <NavLink
+          to="/training"
+          className="journal-shortcut"
+          aria-label="훈련일지 작성"
+          onClick={() => toggle(false)}
+        >
+          <NotebookPen size={16} />
+          훈련일지<span> 작성</span>
+        </NavLink>
         <Social />
         <button
           className="hamb"

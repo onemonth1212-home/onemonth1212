@@ -231,7 +231,8 @@ export const defaults = (tab, date = today()) =>
     services: { link: 'courses' },
   })[tab] || {}
 export const numberField = (tab, k) =>
-  ['price', 'capacity', 'booked', 'guides', 'members', 'training', 'regular', 'trips'].includes(k) ||
+  (tab !== 'covers' &&
+    ['price', 'capacity', 'booked', 'guides', 'members', 'training', 'regular', 'trips'].includes(k)) ||
   (k === 'group' && tab === 'courses')
 export const checkField = (k) => ['calendar', 'popular'].includes(k)
 export const dateField = (tab, k) =>

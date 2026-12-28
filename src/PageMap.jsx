@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import {
+  NotebookPen,
   Home,
   BookOpen,
   Users,
@@ -43,6 +44,7 @@ const icons = {
   contact: Send,
   photo: Camera,
   gear: ShoppingBag,
+  training: NotebookPen,
   inbox: Inbox,
   settings: Settings,
 }
@@ -51,6 +53,7 @@ const links = [
   ...nav,
   ['photo', '촬영·편집'],
   ['gear', '장비 큐레이션'],
+  ['training', '훈련일지'],
   ['inbox', '상담 접수함'],
   ['settings', '사이트 공통 정보'],
 ]
@@ -60,7 +63,9 @@ export function PageNav({ page, onSelect, disabled, ready }) {
     <div className="nav-items">
       {links.map(([id, name]) => {
         const Icon = icons[id]
-        const section = { home: '사이트 메뉴', photo: '홈에서 연결되는 페이지', inbox: '운영·설정' }[id]
+        const section = { home: '사이트 메뉴', photo: '홈에서 연결되는 페이지', training: '운영·설정' }[
+          id
+        ]
         return (
           <React.Fragment key={id}>
             {section && <small>{section}</small>}
@@ -341,6 +346,14 @@ export function pageAreas(page, d) {
       ),
     ],
     community: [
+      row(
+        '.training-invite',
+        '훈련일지 작성',
+        '학생 일지 확인 · 답글 · 엑셀 다운로드',
+        'training',
+        '',
+        NotebookPen,
+      ),
       notices,
       row(
         '#benefits',

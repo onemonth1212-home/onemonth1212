@@ -1,6 +1,6 @@
 # 원스 다이브
 
-원먼스 다이빙&투어의 상담용 웹사이트입니다. React와 Vite로 만들었고 Vercel Functions, Firebase Authentication, Cloud Firestore를 사용합니다. 결제나 예약 확정은 사이트에서 처리하지 않습니다.
+원먼스 다이빙&투어의 상담용 웹사이트입니다. React와 Vite로 만들었고 Vercel Functions, Firebase Authentication, Cloud Firestore, Cloud Storage와 Cloud Functions for Firebase를 사용합니다. 결제나 예약 확정은 사이트에서 처리하지 않습니다.
 
 ## 실행과 배포
 
@@ -60,6 +60,22 @@ npm run preview
 - 유튜브 피드는 원먼스 채널에서 3개를 불러옵니다. 접근이 제한되면 확인한 기존 영상 3개를 보여줍니다. 블로그와 유튜브 기본값은 관리자가 변경할 수 있습니다.
 - 첫 화면과 일부 서비스·투어 사진은 생성한 홍보용 이미지입니다. 실제 사진은 참고자료에서 발췌했고 수강 후기는 제공된 자료에서 인용했습니다. 강사 개인 사진, 투어별 실제 사진과 운영 세부 정보는 관리자에서 변경할 수 있습니다. 공개 전에 사진 사용 권한, 연락처, 누락된 신고번호, 환불 및 개인정보처리방침 초안을 실제 운영 기준과 대조해 주세요.
 
+## 비공개 훈련일지
+
+- 사이트 상단과 커뮤니티의 **훈련일지 작성**에서 `/training`을 엽니다. 학생은 로그인 없이 이름, 훈련 날짜, 8자 이상의 전용 비밀번호와 함께 훈련 내용이나 질문을 남깁니다. **내 일지·답글 확인**에서 세 가지 조회 정보가 모두 일치하는 일지를 볼 수 있습니다. 같은 날 같은 정보로 남긴 글은 함께 표시됩니다. 비밀번호는 복구할 수 없습니다. 조회 결과는 5분 뒤 자동으로 닫힙니다.
+- **관리자 → 훈련일지**에서 학생 이름, 훈련 기간, 답변 상태로 검색합니다. 일지를 열어 강사 답글을 작성·수정·삭제할 수 있습니다. 일지 삭제 시 답글도 함께 지워집니다. 새 일지는 새로고침 버튼으로 확인합니다.
+- **엑셀 다운로드**는 현재 검색 결과 전체를 학생 이름별로 모아 훈련 날짜순으로 정리합니다. 필터를 초기화하면 전부 내려받습니다. 엑셀 첫 행의 필터로 학생 이름을 찾을 수 있습니다. 동명이인인 경우 날짜와 내용을 함께 확인하세요. 학생 이력이 담긴 파일은 관리자만 열 수 있는 곳에 보관하고 삭제 요청 처리 시 내려받은 사본도 정리하세요.
+- 공개 사이트 설정과 분리된 Firestore 컬렉션 `trainingLogs`, `trainingPrivate`, `trainingQuotas`는 클라이언트에서 직접 접근할 수 없습니다. 서울 리전의 `trainingJournal` 함수가 조회 비밀번호를 scrypt로 확인하고 반복 시도를 제한합니다. 서버에서 생성하는 `trainingPrivate/config`는 기존 일지 조회에 필요하므로 일지와 함께 보호하세요. 관리자 작업은 이메일 로그인과 `admins/{uid}` 문서를 확인합니다. 관리자 응답과 엑셀에는 비밀번호나 확인값이 없습니다.
+
+함수는 Vercel 배포와 별개입니다. 서버 코드를 바꿨을 때만 Node.js 22 및 Firebase CLI로 다음 명령을 실행합니다. 훈련일지 전용 Vercel 환경변수는 없습니다.
+
+```sh
+cd functions
+npm ci
+cd ..
+firebase deploy --only functions:journal:trainingJournal --project onemonth-52a81
+```
+
 ## 검증
 
 `npm test`는 날짜 경계, 반복 일정, 비공개 일정과 메모 제외, 종일 투어, 기간 막대의 주 경계와 겹침, 커뮤니티 데이터 호환성을 검증합니다. Firebase CLI, JDK 21과 Playwright Chromium을 설치한 환경에서는 다음 명령으로 실제 서비스와 분리된 관리자 흐름 테스트도 실행할 수 있습니다.
@@ -67,6 +83,8 @@ npm run preview
 ```sh
 npx playwright install chromium --only-shell
 firebase emulators:exec --project demo-ones-dive --only auth,firestore,storage "node tests/flows.mjs"
+# functions 폴더에서 npm ci를 먼저 실행하고 프로젝트 루트에서 실행합니다.
+firebase emulators:exec --project demo-ones-dive --only auth,firestore,storage,functions "node tests/training.mjs"
 ```
 
 Windows 독립 실행형 Firebase CLI가 자체 Node를 사용해 ES 모듈 오류가 나면 위 명령의 node를 C:/Progra~1/nodejs/node.exe로 바꿉니다. 에뮬레이터에만 가상 계정과 문의를 생성합니다. npm의 @grpc/grpc-js 버전 고정은 Firebase 하위 의존성 보안 수정용입니다.
