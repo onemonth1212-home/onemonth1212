@@ -2,47 +2,102 @@ import React from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Section, Actions, useSite, Banner, Rows, Tabs, FAQ, ContactButton } from './ui'
-import { won, aida, guide, safety, media } from './data'
+import { won, aida, padi, guide, safety, media } from './data'
 
-function Standards() {
+const columns = ['과정', '참가 조건', '숨참기', '수평 잠영', '수심']
+
+function StandardTable({ agency, rows, children }) {
+  const title = agency + ' 참가 조건과 수료 기준'
   return (
-    <Section title="AIDA 참가 조건과 수료 기준" tag="REQUIREMENTS" tone="pale">
+    <Section id={agency.toLowerCase()} title={title} tag="REQUIREMENTS" tone="pale standards">
       <div className="matrix">
-        <table>
+        <table aria-label={title}>
           <thead>
             <tr>
-              {['과정', '참가 조건', '숨참기', '수평 잠영', '수심'].map((n) => (
-                <th key={n}>{n}</th>
+              {columns.map((label) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {aida.map((row) => (
-              <tr key={row[0]}>
-                {row.map((v, i) => (
-                  <td key={i}>{v}</td>
+            {rows.map(([course, ...values]) => (
+              <tr key={course + values[0]}>
+                <th scope="row">{course}</th>
+                {values.map((value, i) => (
+                  <td key={columns[i + 1]} data-label={columns[i + 1]}>
+                    {value}
+                  </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ul>
-        <li>
-          AIDA 1~3은 만 18세 이상이며 만 16~17세는 보호자 동의가 필요합니다. AIDA 4는 만 18세 이상입니다.
-        </li>
-        <li>AIDA 2~4는 필기시험도 있습니다. 수심과 기록은 수료에 필요한 최소 기준입니다.</li>
-        <li>PADI 프리다이버는 만 15세 이상, 마스터 프리다이버는 만 18세 이상입니다.</li>
-      </ul>
-      <a
-        className="textlink"
-        href="https://education.aidainternational.org/"
-        target="_blank"
-        rel="noreferrer"
-      >
-        AIDA 공식 교육 안내 ↗
-      </a>
+      {children}
     </Section>
+  )
+}
+
+function Standards() {
+  return (
+    <>
+      <StandardTable agency="AIDA" rows={aida}>
+        <ul>
+          <li>
+            AIDA 1~3은 만 18세 이상이며 만 16~17세는 보호자 동의가 필요합니다. AIDA 4는 만 18세
+            이상입니다.
+          </li>
+          <li>AIDA 2~4는 필기시험도 있습니다. 수심과 기록은 수료에 필요한 최소 기준입니다.</li>
+        </ul>
+        <a
+          className="textlink"
+          href="https://education.aidainternational.org/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          AIDA 공식 교육 안내 ↗
+        </a>
+      </StandardTable>
+      <StandardTable agency="PADI" rows={padi}>
+        <ul>
+          <li>
+            베이직은 이론과 제한수역 실습으로 진행합니다. 프리다이버부터는 개방수역 실습이 포함됩니다.
+          </li>
+          <li>
+            기본 수영 능력은 200m 수영 또는 마스크·핀·스노클을 착용한 300m 수영으로 확인합니다. 시간 제한
+            없이 쉬지 않고 완주하면 됩니다.
+          </li>
+          <li>
+            표의 수심은 콘스턴트 웨이트 종목의 최소 수료 기록입니다. 각 과정의 이론과 안전·구조 기술
+            평가도 통과해야 합니다.
+          </li>
+          <li>
+            다른 협회 자격은 강사가 지식과 기술을 평가해 인정 여부를 확인합니다. 마스터는 응급처치 교육과
+            별도 연구 과제가 필요합니다.
+          </li>
+        </ul>
+        <div className="standards-links">
+          <a
+            className="textlink"
+            href="https://www.padi.com/ko/help/freediving-faq"
+            target="_blank"
+            rel="noreferrer"
+          >
+            PADI 공식 교육 안내 ↗
+          </a>
+          <a
+            className="textlink"
+            href="https://www.padi.com/us/en/blog/how-long-do-freedivers-hold-their-breath"
+            target="_blank"
+            rel="noreferrer"
+          >
+            PADI 과정별 수료 기록 (영문) ↗
+          </a>
+        </div>
+      </StandardTable>
+    </>
   )
 }
 function Guide() {
@@ -88,6 +143,16 @@ export function Courses() {
             ? 'PADI 과정으로 진행합니다. 교재비와 발급비는 PADI에 실비로 결제합니다.'
             : 'AIDA와 PADI 중 원하는 협회로 교육받고 자격증을 발급받을 수 있습니다.'}
         </p>
+        {!scuba && (
+          <div className="standards-links criteria-links">
+            <Link className="textlink" to="#aida">
+              AIDA 수료 기준 ↓
+            </Link>
+            <Link className="textlink" to="#padi">
+              PADI 수료 기준 ↓
+            </Link>
+          </div>
+        )}
         {!scuba && (
           <details className="recommend" open>
             <summary>나에게 맞는 과정 찾기</summary>
