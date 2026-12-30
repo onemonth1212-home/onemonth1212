@@ -72,7 +72,7 @@ export function Instructors() {
             ) : (
               <div className="profile-art">
                 <img src={media('brand')} alt="원스 다이브 활동 사진과 로고" />
-                <img src={media('crew')} alt="다이빙 투어 현장" />
+                <img src={media('tourboat')} alt="다이빙 투어 현장" />
               </div>
             )}
             <Rows

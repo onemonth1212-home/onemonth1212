@@ -80,7 +80,7 @@ export function Tours() {
         )}
       </Section>
       <Section title="다녀온 바다" tag="TRAVEL LOG" tone="pale">
-        <p>필리핀 보홀 · 이집트 다합 · 괌 · 태국 꼬리뻬 · 인도네시아 길리</p>
+        <p>보홀 · 세부 · 다합 · 괌 · 꼬리뻬 · 길리 · 랑카위 · 팡코르 아일랜드 · 갈라파고스 · 미얀마 · 제주도 · 울릉도 · 인도 · 코론 · 엘니도</p>
         <Gallery group="바다" />
       </Section>
     </>
@@ -188,9 +188,9 @@ export function Gallery({ group, items }) {
   )
 }
 const videos = [
-  ['tcLUvNjjYyM', '7일 만에 만난 갈라파고스의 거북이들'],
-  ['lB01uO1_xeI', '7박 8일 갈라파고스 리브어보드 후기'],
-  ['gKEcBcsxvug', '말레이시아 현지인들의 휴양지를 찾아서'],
+  ['gKEcBcsxvug', '한국인은 거의 모르는 말레이시아 섬, 가보니 텅 비어 있었습니다 | 팡코르섬'],
+  ['d-tj_jtPT4U', '대회 중 선수가 의식을 잃었습니다… 세이프티로 투입된 날 말레이시아(2)'],
+  ['xnBd-CM4O9I', '소식가가 비즈니스석 타면 본전 뽑을 수 있을까? 19시간 동안 공짜 5끼 | 길리(마지막)'],
 ]
 function Videos() {
   const { videos: manual } = useSite()

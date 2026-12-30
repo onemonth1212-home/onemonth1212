@@ -266,6 +266,7 @@ exports.trainingJournal = onCall(
 const mailPassword = defineSecret('GMAIL_APP_PASSWORD')
 const mailFrom = defineString('INQUIRY_MAIL_FROM')
 const mailTo = defineString('INQUIRY_MAIL_TO')
+const pushTopic = defineString('INQUIRY_PUSH_TOPIC')
 
 // Contact details stay in Firestore so that the 30-day deletion covers them.
 function inquiryMail(d) {
@@ -284,6 +285,35 @@ function inquiryMail(d) {
       'https://onemonth1212.vercel.app/admin',
     ].join('\n'),
   }
+}
+
+async function attempts(send) {
+  // Two more attempts cover a brief outage. A rejected login won't recover.
+  for (let n = 1; ; n++) {
+    try {
+      return await send()
+    } catch (error) {
+      if (n === 3 || error.code === 'EAUTH') throw error
+      await new Promise((resolve) => setTimeout(resolve, n * 3000))
+    }
+  }
+}
+
+// ntfy is a third party, so the push never carries a name or a phone number.
+async function push(d) {
+  const response = await fetch('https://ntfy.sh', {
+    method: 'POST',
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      topic: pushTopic.value(),
+      title: '새 상담문의가 들어왔습니다',
+      message: String(d.interest || '').slice(0, 100) + ' · 눌러서 관리자 화면 열기',
+      click: 'https://onemonth1212.vercel.app/admin',
+      priority: 4,
+      tags: ['diving_mask'],
+    }),
+  })
+  if (!response.ok) throw Error('push ' + response.status)
 }
 
 exports.inquiryAlert = onDocumentCreated(
@@ -307,14 +337,12 @@ exports.inquiryAlert = onDocumentCreated(
       messageId: '<inquiry-' + event.params.id + '@onemonth1212.vercel.app>',
       ...inquiryMail(event.data.data()),
     }
-    // Two more attempts cover a brief mail server failure.
-    for (let attempt = 1; ; attempt++) {
-      try {
-        return void (await transport.sendMail(mail))
-      } catch (error) {
-        if (attempt === 3 || error.code === 'EAUTH') throw error
-        await new Promise((resolve) => setTimeout(resolve, attempt * 3000))
-      }
-    }
+    const results = await Promise.allSettled([
+      attempts(() => transport.sendMail(mail)),
+      attempts(() => push(event.data.data())),
+    ])
+    results.forEach(({ status, reason }, i) =>
+      console.log(i ? 'push' : 'mail', status, reason?.code || reason?.message || ''),
+    )
   },
 )
