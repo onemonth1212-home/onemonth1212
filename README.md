@@ -74,8 +74,8 @@ npm run preview
 cd functions
 npm ci
 cd ..
-firebase deploy --only firestore:indexes --project onemonth-52a81
-firebase deploy --only functions:journal:trainingJournal --project onemonth-52a81
+firebase deploy --only firestore:indexes --project onemonth1212-cc768
+firebase deploy --only functions:journal:trainingJournal --project onemonth1212-cc768
 ```
 
 ## 검증

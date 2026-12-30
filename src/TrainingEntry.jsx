@@ -20,7 +20,7 @@ export default function TrainingEntry({ record: r, admin = false }) {
         <div>
           <h3>{r.title}</h3>
           <span>
-            {r.name} · {r.date.replaceAll('-', '.')}
+            {r.name} · 훈련일 {r.date.replaceAll('-', '.')}
           </span>
         </div>
         <ReplyState done={!!r.reply} />

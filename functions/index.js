@@ -80,6 +80,13 @@ const studentName = (value) => {
   return name
 }
 const titleFor = (doc) => doc.get('title') || doc.get('date').replaceAll('-', '.') + ' 훈련일지'
+const trainingDay = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) bad()
+  const day = new Date(value + 'T00:00:00Z')
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) bad()
+  if (value < '2000-01-01' || value > dayInKorea(Date.now())) bad()
+  return value
+}
 const dayInKorea = (ms) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10)
 
 async function board(request) {
@@ -140,10 +147,10 @@ async function student(request) {
       !/^[a-f0-9-]{36}$/.test(nonce)
     )
       bad()
+    const date = trainingDay(request.data.date)
     const created = Date.now()
-    const date = dayInKorea(created)
     const salt = await siteSecret()
-    await checkRate(salt, action, ip, name, date)
+    await checkRate(salt, action, ip, name, dayInKorea(created))
     const ref = logs.doc(digest(salt, 'post', nonce))
     const access = (await passwordHash(password, digest(salt, 'v2', ref.id))).toString('hex')
     await db.runTransaction(async (tx) => {
@@ -153,6 +160,7 @@ async function student(request) {
           existing.get('training') !== training ||
           existing.get('question') !== question ||
           existing.get('name') !== name ||
+          existing.get('date') !== date ||
           existing.get('title') !== title ||
           existing.get('access') !== access
         )

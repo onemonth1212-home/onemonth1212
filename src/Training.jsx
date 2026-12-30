@@ -15,6 +15,7 @@ import {
 import { Banner, usePreview, Dialog } from './ui'
 import { journal, errorMessage } from './trainingApi'
 import TrainingEntry, { ReplyState } from './TrainingEntry'
+import { today } from './dates'
 import './training.css'
 
 function Password({ confirm, writing }) {
@@ -67,8 +68,10 @@ function WritePost({ close, saved }) {
     const title = input.title.trim(),
       name = input.name.trim(),
       training = input.training.trim(),
-      question = input.question.trim()
+      question = input.question.trim(),
+      date = input.date
     if (!title || !name) return warn('제목과 이름을 입력해 주세요.')
+    if (!date || date > today()) return warn('훈련일자는 오늘 또는 지난 날짜로 선택해 주세요.')
     if (!training && !question) return warn('훈련 내용이나 궁금한 내용을 한 가지 이상 적어 주세요.')
     if (input.password.trim().length < 8) return warn('비밀번호를 8자 이상 입력해 주세요.')
     if (input.repeat !== input.password) return warn('비밀번호가 서로 다릅니다.')
@@ -79,6 +82,7 @@ function WritePost({ close, saved }) {
       const { id } = await journal('write', {
         title,
         name,
+        date,
         training,
         question,
         password: input.password,
@@ -123,6 +127,17 @@ function WritePost({ close, saved }) {
             </label>
           </div>
           <label>
+            훈련일자
+            <input
+              name="date"
+              type="date"
+              required
+              min="2000-01-01"
+              max={today()}
+              defaultValue={today()}
+            />
+          </label>
+          <label>
             훈련 내용
             <textarea
               name="training"
@@ -152,7 +167,7 @@ function WritePost({ close, saved }) {
             </label>
             <p>
               제목, 일부 가린 이름, 작성일과 답변 상태가 공개되며 이름 전체로 검색할 수 있습니다. 훈련
-              이력 관리와 답변을 위해 이름, 작성 내용, 작성일과 비밀번호 확인값을 삭제 요청 처리 또는
+              이력 관리와 답변을 위해 이름, 훈련일자, 작성 내용, 작성일과 비밀번호 확인값을 삭제 요청 처리 또는
               관리자 삭제 시까지 보관합니다. 동의하지 않으면 등록이 제한됩니다.{' '}
               <Link className="textlink" to="/privacy" target="_blank">
                 개인정보처리방침
