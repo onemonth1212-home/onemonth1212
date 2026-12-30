@@ -123,7 +123,7 @@ export function Community() {
 }
 export function Contact() {
   const [q] = useSearchParams(),
-    { courses, tours, instructors, settings } = useSite()
+    { courses, tours, settings } = useSite()
   const tour = tours.find(
     (t) =>
       t.id === q.get('tour') &&
@@ -157,6 +157,7 @@ export function Contact() {
       await addInquiry({
         ...data,
         people: Number(data.people),
+        coach: '',
         consent: data.consent === 'on',
         tourConsent: data.tourConsent === 'on',
       })
@@ -238,15 +239,6 @@ export function Contact() {
                   <option>물 적응 중</option>
                 </select>
               </label>
-              <label className="full">
-                희망 강사 (선택)
-                <select name="coach">
-                  <option value="">강사 추천 받기</option>
-                  {instructors.map((i) => (
-                    <option key={i.id}>{i.title}</option>
-                  ))}
-                </select>
-              </label>
               {tour && (
                 <div className="full">
                   <h3>투어 취소 규정</h3>
@@ -297,7 +289,7 @@ export function Policy({ privacy }) {
               ? [
                   [
                     '수집 및 목적',
-                    '원먼스 다이빙&투어는 문의 응대와 일정 조율을 위해 이름, 연락처, 관심 과정, 인원, 수영 가능 여부, 동의 내역을 수집합니다. 희망 날짜 및 강사는 선택 항목입니다.',
+                    '원먼스 다이빙&투어는 문의 응대와 일정 조율을 위해 이름, 연락처, 관심 과정, 인원, 수영 가능 여부, 동의 내역을 수집합니다. 희망 날짜는 선택 항목입니다.',
                   ],
                   [
                     '상담 기록 보유 및 파기',

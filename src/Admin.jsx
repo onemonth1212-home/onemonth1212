@@ -63,7 +63,6 @@ function Inbox() {
               ['희망 날짜', x.date],
               ['인원', x.people + '명'],
               ['수영', x.swim],
-              ['희망 강사', x.coach],
               ['동의', x.tourConsent ? '개인정보 및 투어 취소 규정 동의' : '개인정보 동의'],
             ]}
           />
