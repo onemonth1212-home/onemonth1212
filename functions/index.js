@@ -1,4 +1,6 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
+const { onDocumentCreated } = require('firebase-functions/v2/firestore')
+const { defineSecret, defineString } = require('firebase-functions/params')
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore, FieldPath } = require('firebase-admin/firestore')
 const { randomBytes, scrypt, createHash, timingSafeEqual } = require('node:crypto')
@@ -258,5 +260,61 @@ exports.trainingJournal = onCall(
     if (action === 'write' || action === 'read') return student(request)
     if (['list', 'reply', 'delete'].includes(action)) return staff(request)
     bad()
+  },
+)
+
+const mailPassword = defineSecret('GMAIL_APP_PASSWORD')
+const mailFrom = defineString('INQUIRY_MAIL_FROM')
+const mailTo = defineString('INQUIRY_MAIL_TO')
+
+// Contact details stay in Firestore so that the 30-day deletion covers them.
+function inquiryMail(d) {
+  const line = (value) => String(value ?? '').replace(/\s+/g, ' ').trim()
+  return {
+    subject: '[원스 다이브] 새 상담문의 - ' + line(d.interest),
+    text: [
+      '홈페이지에 새 상담문의가 들어왔습니다.',
+      '',
+      '관심 과정: ' + line(d.interest),
+      '희망 날짜: ' + (line(d.date) || '미정'),
+      '인원: ' + line(d.people) + '명',
+      '수영: ' + line(d.swim),
+      '',
+      '이름과 연락처는 관리자 화면에서 확인하세요.',
+      'https://onemonth1212.vercel.app/admin',
+    ].join('\n'),
+  }
+}
+
+exports.inquiryAlert = onDocumentCreated(
+  {
+    document: 'inquiries/{id}',
+    region: 'asia-northeast3',
+    memory: '256MiB',
+    maxInstances: 1,
+    timeoutSeconds: 60,
+    secrets: [mailPassword],
+  },
+  async (event) => {
+    if (!event.data) return
+    const transport = require('nodemailer').createTransport({
+      service: 'gmail',
+      auth: { user: mailFrom.value(), pass: mailPassword.value().replace(/\s/g, '') },
+    })
+    const mail = {
+      from: { name: '원스 다이브 홈페이지', address: mailFrom.value() },
+      to: mailTo.value(),
+      messageId: '<inquiry-' + event.params.id + '@onemonth1212.vercel.app>',
+      ...inquiryMail(event.data.data()),
+    }
+    // Two more attempts cover a brief mail server failure.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return void (await transport.sendMail(mail))
+      } catch (error) {
+        if (attempt === 3 || error.code === 'EAUTH') throw error
+        await new Promise((resolve) => setTimeout(resolve, attempt * 3000))
+      }
+    }
   },
 )
