@@ -71,7 +71,13 @@ export function Tours() {
         label="DIVE TOURS"
         title="다이빙 투어"
         image="manta"
-        desc="바다를 좋아하는 동료들과 떠나는 국내외 여행."
+        desc={
+          <>
+            바다를 좋아하는 동료들과 떠나는 국내외 여행.
+            <br />
+            모든 투어는 항공료가 저렴한 날을 고려해 선정하였습니다.
+          </>
+        }
       />
       <Section>
         <Tabs options={['전체', ...statusList]} current={status} change={set} />
