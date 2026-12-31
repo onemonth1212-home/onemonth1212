@@ -49,6 +49,7 @@ export const photoNames = {
   tourmanado: '거북이와 프리다이버',
   tourgili: '길리 물고기 떼',
   tourulleung: '울릉도 자리돔 떼',
+  postersimilan: '시밀란 포스터',
   postermanado: '마나도 포스터',
   postergili: '길리 포스터',
   postergreen: '녹도 포스터',

@@ -35,9 +35,10 @@ export function TourGrid({ tours }) {
               src={media((t.status === '모집 중' && t.poster) || t.image)}
               alt={t.status === '모집 중' && t.poster ? t.title + ' 포스터' : ''}
             />
-            <span className="badge">{t.status}</span>
+            {t.status !== '모집 중' && <span className="badge">{t.status}</span>}
           </div>
           <div className="cardin">
+            {t.status === '모집 중' && <span className="open-badge">{t.status}</span>}
             <h3>
               {t.title}
               <ArrowUpRight />
@@ -101,7 +102,9 @@ export function Tour() {
     <>
       <Banner label={t.status} title={t.title} image={t.image} desc={t.desc} />
       <Section id="tour-info" title={past ? '여행 기록' : '투어 안내'} to="/tours" link="투어 목록">
-        {t.poster && <img className="tour-poster" src={media(t.poster)} alt={t.title + ' 포스터'} />}
+        {t.poster && !t.gallery?.includes(t.poster) && (
+          <img className="tour-poster" src={media(t.poster)} alt={t.title + ' 포스터'} />
+        )}
         {past && !t.plan && !t.date && !t.cost && !t.condition && !t.includes && !t.stay ? (
           <p>{t.desc} · 원스 다이브와 함께 다녀온 바다입니다.</p>
         ) : (

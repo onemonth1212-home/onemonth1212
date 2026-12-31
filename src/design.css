@@ -1238,3 +1238,16 @@ nav .journal-mobile {
     margin: 0 0 36px 48px;
   }
 }
+.tour-poster ~ .rows {
+  display: flow-root;
+}
+.open-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
