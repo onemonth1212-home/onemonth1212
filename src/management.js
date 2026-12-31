@@ -141,6 +141,7 @@ export const schema = {
         calendar: '사이트 캘린더에 자동 표시',
         desc: '한 줄 소개·해양 생물',
         image: '대표 사진',
+        poster: '포스터 (세로 4:5, 모집 중일 때 목록에 표시)',
         gallery: '상세 사진',
       },
     ],
@@ -238,7 +239,7 @@ export const checkField = (k) => ['calendar', 'popular'].includes(k)
 export const dateField = (tab, k) =>
   ['startDate', 'endDate'].includes(k) || (k === 'date' && tab !== 'tours')
 export const picture = (tab, k) =>
-  tab === 'covers' || ['image', 'gallery', 'footerImage', 'storyImage', 'reasonImage'].includes(k)
+  tab === 'covers' || ['image', 'poster', 'gallery', 'footerImage', 'storyImage', 'reasonImage'].includes(k)
 export function prepareEntry(tab, x) {
   const item = { ...x }
   if (tab === 'events') {

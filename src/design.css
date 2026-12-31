@@ -1220,3 +1220,21 @@ nav .journal-mobile {
     display: none;
   }
 }
+
+.card .photo.poster {
+  aspect-ratio: 4 / 5;
+}
+.tour-poster {
+  display: block;
+  width: min(100%, 440px);
+  height: auto;
+  border-radius: 13px;
+  margin: 0 0 36px;
+}
+@media (min-width: 900px) {
+  .tour-poster {
+    float: right;
+    width: 36%;
+    margin: 0 0 36px 48px;
+  }
+}

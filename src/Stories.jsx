@@ -29,8 +29,12 @@ export function TourGrid({ tours }) {
     <div className="grid">
       {tours.map((t) => (
         <Link className="card" data-entry={t.id} to={'/tours/' + t.id} key={t.id}>
-          <div className="photo">
-            <img loading="lazy" src={media(t.image)} alt="" />
+          <div className={'photo' + (t.status === '모집 중' ? ' poster' : '')}>
+            <img
+              loading="lazy"
+              src={media((t.status === '모집 중' && t.poster) || t.image)}
+              alt={t.status === '모집 중' && t.poster ? t.title + ' 포스터' : ''}
+            />
             <span className="badge">{t.status}</span>
           </div>
           <div className="cardin">
@@ -97,13 +101,14 @@ export function Tour() {
     <>
       <Banner label={t.status} title={t.title} image={t.image} desc={t.desc} />
       <Section id="tour-info" title={past ? '여행 기록' : '투어 안내'} to="/tours" link="투어 목록">
+        {t.poster && <img className="tour-poster" src={media(t.poster)} alt={t.title + ' 포스터'} />}
         {past && !t.plan && !t.date && !t.cost && !t.condition && !t.includes && !t.stay ? (
           <p>{t.desc} · 원스 다이브와 함께 다녀온 바다입니다.</p>
         ) : (
           <>
-            <h3>{t.plan ? '일자별 일정' : '4박 5일 기본 일정 예시'}</h3>
+            <h3>일자별 일정</h3>
             <p className="pre">
-              {t.plan || '1일차 도착과 휴식 → 2~3일차 낮 다이빙 → 4일차 현지 관광 → 5일차 귀국'}
+              {t.plan || '자세한 일정은 준비 중입니다. 정해지는 대로 이곳에 안내해 드리겠습니다.'}
             </p>
             <Rows
               rows={Object.entries({
