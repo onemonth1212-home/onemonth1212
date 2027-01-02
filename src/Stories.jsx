@@ -220,7 +220,13 @@ export function Gallery({ group, items, slide }) {
   ))
   return list.length ? (
     <div className={slide ? 'gallery' : 'grid gallery'}>
-      {slide ? <Slider count={list.length}>{thumbs}</Slider> : thumbs}
+      {slide ? (
+        <Slider key={list[0].id + '-' + list.length} count={list.length}>
+          {thumbs}
+        </Slider>
+      ) : (
+        thumbs
+      )}
       {selected && (
         <Dialog close={() => set(-1)}>
           <img
