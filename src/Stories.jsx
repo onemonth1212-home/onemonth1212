@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowUpRight, Play, ExternalLink, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Banner, Section, Rows, Tabs, Dialog, useSite, usePreview, Actions, ContactButton } from './ui'
@@ -157,9 +157,44 @@ export function Tour() {
     </>
   )
 }
-export function Gallery({ group, items }) {
+function Slider({ count, children }) {
+  const track = useRef(null)
+  const [edge, setEdge] = useState({ start: true, end: false })
+  function measure() {
+    const el = track.current
+    if (!el) return
+    const start = el.scrollLeft < 8
+    const end = el.scrollLeft + el.clientWidth > el.scrollWidth - 8
+    setEdge((e) => (e.start === start && e.end === end ? e : { start, end }))
+  }
+  useEffect(() => {
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [count])
+  const move = (n) =>
+    track.current.scrollBy({ left: n * track.current.clientWidth * 0.8, behavior: 'smooth' })
+  return (
+    <>
+      <div className="slides" ref={track} onScroll={measure} onLoadCapture={measure}>
+        {children}
+      </div>
+      <div className="slide-nav">
+        <p>옆으로 넘겨 보세요 · 총 {count}장</p>
+        <button onClick={() => move(-1)} disabled={edge.start} aria-label="이전 사진 보기">
+          <ChevronLeft />
+        </button>
+        <button onClick={() => move(1)} disabled={edge.end} aria-label="다음 사진 보기">
+          <ChevronRight />
+        </button>
+      </div>
+    </>
+  )
+}
+export function Gallery({ group, items, slide }) {
   const { photos } = useSite(),
-    [index, set] = useState(-1)
+    [index, set] = useState(-1),
+    touch = useRef(null)
   const list = items || photos.filter((p) => p.group === group)
   const selected = list[index]
   const go = (n) => set((index + n + list.length) % list.length)
@@ -172,17 +207,36 @@ export function Gallery({ group, items }) {
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
   }, [index, list.length, selected])
+  const thumbs = list.map((p, i) => (
+    <button
+      className={slide ? 'slide' : 'photo'}
+      data-entry={p.id}
+      key={p.id || i}
+      onClick={() => set(i)}
+    >
+      <img src={media(p.image)} loading="lazy" alt={p.title} />
+      {!slide && <span>{p.title}</span>}
+    </button>
+  ))
   return list.length ? (
-    <div className="grid gallery">
-      {list.map((p, i) => (
-        <button className="photo" data-entry={p.id} key={p.id || i} onClick={() => set(i)}>
-          <img src={media(p.image)} loading="lazy" alt={p.title} />
-          <span>{p.title}</span>
-        </button>
-      ))}
+    <div className={slide ? 'gallery' : 'grid gallery'}>
+      {slide ? <Slider count={list.length}>{thumbs}</Slider> : thumbs}
       {selected && (
         <Dialog close={() => set(-1)}>
-          <img className="zoom" src={media(selected.image)} alt={selected.title} />
+          <img
+            className="zoom"
+            src={media(selected.image)}
+            alt={selected.title}
+            onTouchStart={(e) => {
+              touch.current = e.touches.length === 1 ? e.touches[0].clientX : null
+            }}
+            onTouchEnd={(e) => {
+              if (touch.current === null) return
+              const gap = e.changedTouches[0].clientX - touch.current
+              touch.current = null
+              if (Math.abs(gap) > 45) go(gap > 0 ? -1 : 1)
+            }}
+          />
           <div className="flex">
             <button onClick={() => go(-1)} aria-label="이전 사진">
               <ChevronLeft />
@@ -324,6 +378,7 @@ export function Stories() {
     </>
   )
 }
+const films = [['nXaDFXCy31Y', '라이센스 취득 메이킹 필름 촬영 및 제작']]
 export function Service({ gear }) {
   const [tab, set] = useState(usePreview().photo || '풀장'),
     { settings } = useSite()
@@ -378,12 +433,33 @@ export function Service({ gear }) {
           유료 세션을 신청해 주세요.
         </p>
         <Tabs options={['풀장', '바다']} current={tab} change={set} />
-        <Gallery group={tab} />
+        <Gallery key={tab} group={tab} slide />
         <aside>
           <h3>사진·영상 촬영 세션</h3>
           <p>{settings.shoot}</p>
         </aside>
         <Actions interest="촬영·편집" />
+      </Section>
+      <Section id="films" title="영상 제작" tag="MAKING FILM" tone="pale">
+        <div className="films">
+          {films.map(([id, name]) => (
+            <a
+              className="card"
+              key={id}
+              href={'https://www.youtube.com/watch?v=' + id}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <div className="photo">
+                <img loading="lazy" src={'https://i.ytimg.com/vi/' + id + '/hq720.jpg'} alt="" />
+                <Play fill="white" />
+              </div>
+              <div className="cardin">
+                <h3>{name}</h3>
+              </div>
+            </a>
+          ))}
+        </div>
       </Section>
     </>
   )

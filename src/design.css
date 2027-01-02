@@ -1251,3 +1251,65 @@ nav .journal-mobile {
   font-size: 13px;
   font-weight: 600;
 }
+
+.slides {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.slides::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  flex: none;
+  height: clamp(340px, 40vw, 520px);
+  min-width: 190px;
+  max-width: min(100%, 74vw);
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #e2edf2;
+  scroll-snap-align: start;
+  cursor: zoom-in;
+}
+.slide img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: cover;
+}
+.slide-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.slide-nav p {
+  margin: 0 auto 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.slide-nav button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: white;
+  color: var(--navy);
+}
+.slide-nav button:disabled {
+  opacity: 0.35;
+}
+.films {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 620px));
+}
